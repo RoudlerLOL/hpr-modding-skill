@@ -21,7 +21,7 @@ W = r'(?:^|[^a-z])'; E = r'(?:[^a-z]|$)'     # whole-word edges ("Recycled" must
 SUGGEST = [('windscreen', r'windscreen|windshield|front_?glass'),
            ('red_tail_glass', r'(tail|rear|brake).*(glass|lens|cover)|(glass|lens|cover).*(tail|rear)|red.*(glass|cover)'),
            ('headlight_glass', r'(head|front|clear).*(glass|lens|cover)|lamp_?cover|light_?cover'),
-           ('side_windows', r'glass|window'), ('mirror', r'mirror'),
+           ('windscreen', r'glass|window'), ('mirror', r'mirror'),   # ALL cabin glass = the windscreen material
            ('unlit_lamp', r'housing|unlit|bezel|indicator|blinker|turn_?signal|repeater|reflector'),
            ('lit_lamp_reverse', r'revers'), ('taillight_red', r'tail|brake'),
            ('lit_lamp', W + r'(light|lights|lamp|led|drl|head|headlight)' + E + r'|light|lamp'),
@@ -68,6 +68,10 @@ def apply(target_name, role, channel=None):
         nodes['BlurDiffuseTextureSampler'].image = d.image
     lm = nodes.get('LightmapLightsTextureSampler')
     ch = channel or DEFAULT_CH.get(role)
+    if d is not None and d.image is not None and (role == 'taillight_red' or ch in ('R', 'RG')) and not H.is_red_texture(d.image):
+        # a tail/brake lamp texture that is white (the red came from the glass in front of it) reads WHITE when off and glows PINK
+        d.image = H.red_tint_image(d.image, tdir)
+        print('NOTE %s: tail/brake lamp texture was not red -> red-tinted copy %s (detail kept)' % (target_name, d.image.name))
     if lm is not None and ch:
         lm.image = H.solid_image(LAMP_CH[ch], tdir); print('NOTE %s: lightmap %s = %s' % (target_name, lm.image.name, ch))
     elif lm is not None and lm.image is None and role == 'plate':

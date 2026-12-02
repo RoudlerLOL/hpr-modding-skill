@@ -100,6 +100,12 @@ for m in used:
         gc = list(m.get('mGlassColour', [0, 0, 0]))[:3]; si = list(m.get('mSelfIlluminationMultiplier', [0]))[0]
         red = m.get('hpr_preset') == 'red_tail_glass' or (gc[0] > 0.1 and gc[0] > 3 * max(gc[1], gc[2], 1e-4))
         if red and si > 0: FAIL('%s: red tail glass GLOWS (self-illumination %.1f): it must be 0 (red_tail_glass preset)' % (m.name, si))
+for m in used:   # tail / brake lamps must be red themselves
+    ch = m.get('hpr_lamp_channel')
+    if m.node_tree and (m.get('hpr_preset') == 'taillight_red' or ch in ('R', 'RG')):
+        d = m.node_tree.nodes.get('DiffuseTextureSampler')
+        if d is not None and d.image is not None and not H.is_red_texture(d.image):
+            FAIL('%s: tail/brake lamp texture %s is not red -> WHITE when off, PINK when lit (apply_preset.py taillight_red makes a red copy)' % (m.name, d.image.name))
 plate_mats = {m for m in used if m.get('hpr_preset') in ('plate', 'plate_stock') or (m.node_tree and any(n.type == 'TEX_IMAGE' and n.name == 'DiffuseTextureSampler' and n.image and n.image.name.startswith(H.PLATE_TEX) for n in m.node_tree.nodes))}
 for m in plate_mats:
     lm = m.node_tree.nodes.get('LightmapLightsTextureSampler') if m.node_tree else None
@@ -231,6 +237,10 @@ sys.argv = saved_argv
 for line in buf.getvalue().splitlines():
     if 'FUSED' in line: FAIL('glass ' + line.split('FUSED ')[1].replace(' -> run with --assign', '') + ' -> classify_glass.py --assign')
     elif 'no material mixes' in line: OK('glass: no material mixes windscreen / windows / lamp glass / reflectors')
+    elif 'cabin glass materials:' in line:
+        n = int(line.split('cabin glass materials: ')[1].split()[0])
+        (FAIL if n > 1 else OK)('cabin glass on %d material(s)%s' % (n, ' -> windscreen, side, rear and front windows must be ONE material: classify_glass.py --assign' if n > 1 else ''))
+    elif 'CABIN-VALUES' in line: FAIL(line.split('CABIN-VALUES ')[1] + ' -> windscreen preset (side_windows values render opaque)')
 
 # ---------------------------------------------------------------- mirrors
 buf = io.StringIO()

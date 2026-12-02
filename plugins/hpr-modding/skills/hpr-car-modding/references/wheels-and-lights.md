@@ -56,7 +56,7 @@ blender -b <source.blend> --python classify_lamps.py -- work\lamps.json --render
 - Lit lamps: the model's own lamp texture lifted with v^0.1 on the peak channel (hue kept) plus a solid 4×4 lightmap: pure G = on with the headlights, R+G = tail + brake, pure B = reverse. Multipliers: headlights ×5, tail/brake ×5, reverse ×8. Avoid solid white blocks.
 - Housings, rings, bezels, indicators, side repeaters and plate lights: unlit. Check you light the lamp element, not the chrome ring around it.
 - Glow scales with the diffuse: a dark lens glows dimly. Fix it with the multiplier or a lifted texture copy, not plain white.
-- A taillight that should look red when off needs its own red-tinted copy of the atlas (preset `taillight_red`).
+- Tail/brake lamps must be red themselves: a white lamp texture (red only from the glass in front) reads white when off and glows pink. `apply_preset.py` makes the red-tinted copy automatically for `taillight_red` / R / RG lamps; the audit fails a non-red one.
 - HPR normal maps store **X in alpha, Y in green**. For a flat normal use library `E7_A5_A4_93`; `66_B5_56_5A` and RGB-only "flat" maps tilt mirrored lamps (one half looks different). Never generate a flat-normal PNG (DXT5 tilts it).
 - A lamp half wrong on one side: `probe_mirror_mats.py` compares every face with its mirror twin.
 - Coplanar duplicate faces kill lit inserts: `coplanar.py`.
@@ -65,13 +65,15 @@ blender -b <source.blend> --python classify_lamps.py -- work\lamps.json --render
 ## Glass: `scripts/blender/classify_glass.py`
 Source models often put the windscreen, side windows, rear window and headlight glass on ONE material (the Z06 test did), so an
 agent that keeps materials as they are fuses them. Always run `classify_glass.py --render renders\glass` (look at it), then `--assign`:
-every kind gets its own material from its preset.
+glass is put in exactly three groups, one material each: **all cabin glass** (windscreen + side + rear + front windows, windscreen
+values - never the lighter side-window values, they render opaque in game), **clear lamp glass** (+ engine-bay glass), **red tail glass**.
+The audit fails cabin glass spread over more than one material.
 
 | Role | Rule | Preset |
 |---|---|---|
 | windscreen | big panel crossing the centre line, front of the cabin | `windscreen` |
-| side_windows | facing sideways at window height | `side_windows` |
-| rear_window | upright panel(s) behind the cabin | `side_windows` |
+| side_windows | facing sideways at window height | `windscreen` (same ONE material as the windscreen) |
+| rear_window | upright panel(s) behind the cabin | `windscreen` (same ONE material as the windscreen) |
 | engine_glass | flat, upward-facing panel(s) behind the cabin (mid-engine cover) | `headlight_glass` (same values as the headlight housing glass) |
 | headlight_glass | small panels in the front (or rear clear) lamp zone | `headlight_glass` |
 | red_tail_glass | red panels in the rear lamp zone | `red_tail_glass` (self-illumination 0: tail glass NEVER glows) |

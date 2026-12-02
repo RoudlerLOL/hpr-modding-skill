@@ -47,12 +47,12 @@
  "windscreen": {
   "source": "chiron_super_sport",
   "material": "18_70_5E_10",
-  "notes": "Dark windscreen: mGlassControls [0.05,1,3,0.25], tinted mGlassColour. Same as Huracan 36_73_19_B3."
+  "notes": "ALL cabin glass: windscreen, side, rear and front windows share this ONE material. Dark: mGlassControls [0.05,1,3,0.25], tinted mGlassColour (Huracan 36_73_19_B3)."
  },
  "side_windows": {
   "source": "huracan_performante",
   "material": "70_1E_EB_F9",
-  "notes": "Lighter windows [0.04,0.15,2.5,0]. Chiron alternative: 32_B6_EC_BE [0.05,0.5,15,0.55]."
+  "notes": "Do NOT use for cabin windows (renders opaque in game): side/rear windows use the windscreen material. Kept only as a value reference."
  },
  "headlight_glass": {
   "source": "huracan_performante",

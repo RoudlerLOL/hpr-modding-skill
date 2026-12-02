@@ -284,3 +284,27 @@ def save(flags):
     if '--save' not in flags: return
     for _ in range(3): bpy.data.orphans_purge(do_local_ids=True, do_linked_ids=True, do_recursive=True)
     bpy.ops.wm.save_mainfile(); print('SAVED', bpy.data.filepath)
+
+
+# ---------------------------------------------------------------- red tail / brake lamps
+BRAKE_RED = (1.0, 0.035, 0.015)   # linear colour of a lit brake lamp (the Chiron's red tail copy)
+
+
+def is_red_texture(im):
+    st = image_stats(im)
+    if not st: return False
+    r, g, b = st[:3]
+    return r > 0.08 and r > 2.0 * g and r > 2.0 * b
+
+
+def red_tint_image(im, folder):
+    """Red copy of a (white/neutral) lamp texture: brightness and detail kept, colour = brake red. New hex-ID PNG."""
+    import numpy as np
+    w, h = im.size
+    a = np.empty(w * h * 4, dtype=np.float32); im.pixels.foreach_get(a); a = a.reshape(-1, 4)
+    lum = np.clip(a[:, :3].max(1), 0.0, 1.0)
+    lum = np.maximum(lum ** 0.8, 0.12)                       # keep the lamp pattern, never fully black
+    out = np.empty_like(a); out[:, 0] = lum * BRAKE_RED[0]; out[:, 1] = lum * BRAKE_RED[1]; out[:, 2] = lum * BRAKE_RED[2]; out[:, 3] = a[:, 3]
+    red = bpy.data.images.new(new_hex_id(), w, h, alpha=True); red.pixels.foreach_set(out.ravel()); red['is_shared_asset'] = False
+    save_png(red, folder)
+    return red

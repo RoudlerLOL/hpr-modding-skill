@@ -51,8 +51,11 @@ After any later ID pass by hand: `post_id_fix.py --reference <ref>` before expor
   library) or the stock car. Allowed library maps: generic AO/scratch/crumple/black lightmap/flat normal/disc spec; plate texture on the plate only.
 - **A normal map is never a colour texture.** RGB normal maps don't go in HPR normal slots (X in alpha, Y in green) - leave them empty.
 - **AO slots never black** (`EB_1B_16_5D` / `89_20_8C_6D` are lightmaps: in AO they turn the whole car black). White AO = `13_94_2A_CA`.
-- **Glass kinds never share a material**: windscreen, side/rear windows, headlight glass (+ engine-bay glass, same values), red tail glass,
-  reflectors. **Tail glass never glows** (self-illumination 0). Only lamp elements glow; housings, rings, reflectors, indicators don't.
+- **Glass = exactly three groups:** (1) ALL cabin glass - windscreen, side, rear and front windows - is ONE material with the
+  windscreen values (the lighter side-window values render opaque); (2) clear lamp glass + engine-bay glass, one material;
+  (3) red tail glass, own material, **never glows** (self-illumination 0). Reflectors are unlit, never part of the tail glass.
+- **Tail/brake lamps must be red themselves**: a white lamp texture behind red glass reads white when off and pink when lit -
+  `apply_preset.py` makes a red-tinted copy automatically. Only lamp elements glow; housings, rings, reflectors, indicators don't.
 - **Lights:** R = brake, G = headlight/running, B = reverse. Lamp roles come from `classify_lamps.py` + its renders, not guesses.
 - **Plate** = the stock plate, on the body (1-4 mm), lit (green lightmap). **Badges** are cut-outs (transparent), never squares.
 - **Wheels:** stock tyres by default, bead 10 mm under the rim lip, centred on the rim; wheel empties at the rim centres; every wheel

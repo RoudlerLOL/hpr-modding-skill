@@ -21,7 +21,9 @@ import hpr_common as H
 
 pos, flags = H.args()
 GLASS_RX = re.compile(r'glass|window|windscreen|windshield|lens|cover|clear', re.I)
-ROLE_PRESET = {'windscreen': 'windscreen', 'side_windows': 'side_windows', 'rear_window': 'side_windows', 'engine_glass': 'headlight_glass',
+# ALL cabin glass (windscreen, side, rear, front windows) is ONE material with the windscreen values (the lighter 'side_windows'
+# values render opaque in game). Clear lamp glass (+ engine-bay glass) is one material; red tail glass and reflectors their own.
+ROLE_PRESET = {'windscreen': 'windscreen', 'side_windows': 'windscreen', 'rear_window': 'windscreen', 'engine_glass': 'headlight_glass',
                'headlight_glass': 'headlight_glass', 'red_tail_glass': 'red_tail_glass', 'reflector': 'unlit_lamp'}
 
 def is_glass(m):
@@ -91,16 +93,25 @@ for p in panels: bymat.setdefault(p['material'], set()).add(p['role'])
 fused = {m: sorted(r) for m, r in bymat.items() if len({ROLE_PRESET[x] for x in r - {'unknown'}}) > 1}   # same preset = same values: sharing is fine
 for m, r in fused.items(): print('GLASS FUSED material %s holds %s -> run with --assign' % (m, ' + '.join(r)))
 if not fused: print('GLASS no material mixes glass roles')
+cabin = {p['material'] for p in panels if p['role'] in ('windscreen', 'side_windows', 'rear_window')}
+print('GLASS cabin glass materials: %d %s' % (len(cabin), sorted(cabin)))
+for m in sorted(cabin):
+    mm = bpy.data.materials.get(m)
+    if mm is not None and mm.get('shader_type') and mm.get('hpr_preset') != 'windscreen':
+        print('GLASS CABIN-VALUES material %s holds cabin glass but is not on the windscreen values (%s)' % (m, mm.get('hpr_preset')))
 out = flags.get('--out') if isinstance(flags.get('--out'), str) else None
 if out: json.dump({'panels': panels, 'fused': fused}, open(out, 'w', encoding='utf-8')); print('GLASS wrote', out)
 
 if '--assign' in flags:
-    role_mat = {}
+    role_mat = {}; preset_mat = {}
     for role in sorted({p['role'] for p in panels} - {'unknown'}):
-        nm = H.new_hex_id(); bpy.data.materials.new(nm)
-        sys.argv = sys.argv[:sys.argv.index('--') + 1] + [ROLE_PRESET[role], nm]
-        runpy.run_path(os.path.join(H.HERE, 'apply_preset.py'), run_name='__main__')
-        role_mat[role] = bpy.data.materials[nm]   # apply_preset swaps the material but keeps the (hex) name
+        pr = ROLE_PRESET[role]
+        if pr not in preset_mat:   # ONE material per preset: all cabin glass shares one, all clear lamp glass shares one
+            nm = H.new_hex_id(); bpy.data.materials.new(nm)
+            sys.argv = sys.argv[:sys.argv.index('--') + 1] + [pr, nm]
+            runpy.run_path(os.path.join(H.HERE, 'apply_preset.py'), run_name='__main__')
+            preset_mat[pr] = bpy.data.materials[nm]   # apply_preset swaps the material but keeps the (hex) name
+        role_mat[role] = preset_mat[pr]
     for p in panels:
         if p['role'] == 'unknown': continue
         o = bpy.data.objects[p['object']]; mat = role_mat[p['role']]
