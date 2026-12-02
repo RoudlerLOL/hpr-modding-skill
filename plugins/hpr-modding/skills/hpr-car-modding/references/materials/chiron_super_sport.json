@@ -1,0 +1,1929 @@
+{
+ "source": "Bugatti Chiron Super Sport mod (slot 118158), final tuned materials",
+ "materials": {
+  "14_22_7E_0A": {
+   "props": {
+    "shader_type": "Vehicle_Wheel_Opaque",
+    "SamplerStateIds": [
+     "AF_5A_0B_82",
+     "AF_5A_0B_82"
+    ],
+    "MaterialShadowMapBias": [
+     1e-05,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mDiffuseFresnel": [
+     3.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    "LightMultipliers": [
+     0.5,
+     0.5,
+     1.0,
+     0.0
+    ],
+    "mReflectionControls": [
+     0.0,
+     0.0,
+     3.0,
+     0.0
+    ],
+    "mSpecularControls": [
+     3.5,
+     0.3,
+     60.0,
+     0.0
+    ],
+    "mBlurredReflectionControls": [
+     0.225,
+     0.5,
+     12.0,
+     0.0
+    ],
+    "g_flipUvsOnFlippedTechnique": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "is_shared_asset": false
+   },
+   "textures": {
+    "25_02_C4_87": {
+     "image": "25_02_C4_87",
+     "shared_library": false,
+     "size": [
+      128,
+      32
+     ]
+    },
+    "1A_25_C4_3C": {
+     "image": "1A_25_C4_3C",
+     "shared_library": true,
+     "size": [
+      4,
+      4
+     ]
+    }
+   }
+  },
+  "18_70_5E_10": {
+   "props": {
+    "shader_type": "Vehicle_Glass_Emissive_Coloured_Singlesided_Wrap",
+    "SamplerStateIds": [
+     "AF_5A_0B_82",
+     "AF_5A_0B_82",
+     "AF_5A_0B_82"
+    ],
+    "MaterialShadowMapBias": [
+     0.001,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "ReversingColour": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mSelfIlluminationMultiplier": [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "UnusedColour": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "mCrackedGlassSpecularColour": [
+     0.196,
+     0.655,
+     0.788,
+     1.0
+    ],
+    "mCrackedGlassSpecularControls": [
+     0.11,
+     3.5,
+     1.0,
+     0.0
+    ],
+    "BrakeColour": [
+     0.25,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "mGlassControls": [
+     0.05,
+     1.0,
+     3.0,
+     0.25
+    ],
+    "RunningColour": [
+     0.07036,
+     0.07036,
+     0.07036,
+     1.0
+    ],
+    "mGlassColour": [
+     0.0003,
+     0.00273,
+     0.00368,
+     1.0
+    ],
+    "is_shared_asset": false
+   },
+   "textures": {
+    "89_20_8C_6D": {
+     "image": "89_20_8C_6D",
+     "shared_library": true,
+     "size": [
+      4,
+      4
+     ]
+    }
+   }
+  },
+  "24_5D_6A_86": {
+   "props": {
+    "shader_type": "Vehicle_Opaque_Textured_Phong",
+    "SamplerStateIds": [
+     "AF_5A_0B_82"
+    ],
+    "MaterialShadowMapBias": [
+     0.0015,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "LightMultipliers": [
+     1.0,
+     0.7,
+     0.0,
+     0.0
+    ],
+    "mSpecularControls": [
+     0.05,
+     0.3,
+     2.0,
+     1.0
+    ],
+    "materialDiffuse": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "is_shared_asset": false
+   },
+   "textures": {
+    "57_AF_8D_E1": {
+     "image": "D4_FD_07_D2",
+     "shared_library": false,
+     "size": [
+      256,
+      256
+     ]
+    }
+   }
+  },
+  "24_75_76_A7": {
+   "props": {
+    "shader_type": "Vehicle_Opaque_Textured_NormalMapped_Emissive_AO",
+    "SamplerStateIds": [
+     "AF_5A_0B_82",
+     "AF_5A_0B_82",
+     "AF_5A_0B_82",
+     "AF_5A_0B_82"
+    ],
+    "mEmissiveAdditiveAmount": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "MaterialShadowMapBias": [
+     0.001,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mSelfIlluminationMultiplier": [
+     4.5,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "LightMultipliers": [
+     1.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    "mSpecularControls": [
+     0.05,
+     0.3,
+     60.0,
+     1.0
+    ],
+    "LightmappedLightsGreenChannelColour": [
+     1.0,
+     0.021,
+     0.003,
+     1.0
+    ],
+    "LightmappedLightsBlueChannelColour": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "LightmappedLightsRedChannelColour": [
+     1.0,
+     0.021,
+     0.003,
+     1.0
+    ],
+    "materialDiffuse": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "is_shared_asset": false
+   },
+   "textures": {
+    "66_B5_56_5A": {
+     "image": "66_B5_56_5A",
+     "shared_library": true,
+     "size": [
+      4,
+      4
+     ]
+    },
+    "23_5C_FD_6F": {
+     "image": "F8_01_81_DC",
+     "shared_library": false,
+     "size": [
+      512,
+      512
+     ]
+    },
+    "13_94_2A_CA": {
+     "image": "13_94_2A_CA",
+     "shared_library": true,
+     "size": [
+      4,
+      4
+     ]
+    },
+    "4F_ED_48_B8": {
+     "image": "4F_ED_48_B8",
+     "shared_library": false,
+     "size": [
+      512,
+      512
+     ]
+    }
+   }
+  },
+  "2B_4E_9B_D4": {
+   "props": {
+    "shader_type": "Vehicle_Glass_Emissive_Coloured",
+    "SamplerStateIds": [
+     "AF_5A_0B_82",
+     "AF_5A_0B_82",
+     "AF_5A_0B_82"
+    ],
+    "MaterialShadowMapBias": [
+     0.001,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "ReversingColour": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mSelfIlluminationMultiplier": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "UnusedColour": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "mCrackedGlassSpecularColour": [
+     0.196,
+     0.655,
+     0.788,
+     1.0
+    ],
+    "mCrackedGlassSpecularControls": [
+     0.11,
+     3.5,
+     1.0,
+     0.0
+    ],
+    "BrakeColour": [
+     0.25,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "mGlassControls": [
+     0.01,
+     0.2,
+     3.0,
+     0.78
+    ],
+    "RunningColour": [
+     0.07036,
+     0.07036,
+     0.07036,
+     1.0
+    ],
+    "mGlassColour": [
+     0.4,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "is_shared_asset": false
+   },
+   "textures": {
+    "89_20_8C_6D": {
+     "image": "89_20_8C_6D",
+     "shared_library": true,
+     "size": [
+      4,
+      4
+     ]
+    }
+   }
+  },
+  "31_D9_46_95": {
+   "props": {
+    "shader_type": "Vehicle_Opaque_Textured_NormalMapped_Reflective_Emissive_AO_Livery",
+    "SamplerStateIds": [
+     "25_7A_8E_DB",
+     "25_7A_8E_DB",
+     "AF_5A_0B_82",
+     "AF_5A_0B_82",
+     "AF_5A_0B_82"
+    ],
+    "mScratchSpecularControls": [
+     0.25,
+     0.25,
+     50.0,
+     0.1
+    ],
+    "mEmissiveAdditiveAmount": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "MaterialShadowMapBias": [
+     0.001,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mSelfIlluminationMultiplier": [
+     4.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "LightMultipliers": [
+     1.0,
+     1.0,
+     1.0,
+     0.0
+    ],
+    "mReflectionControls": [
+     0.01,
+     0.35,
+     3.0,
+     0.0
+    ],
+    "mSpecularControls": [
+     0.025,
+     0.4,
+     12.0,
+     1.0
+    ],
+    "LightmappedLightsGreenChannelColour": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "LightmappedLightsBlueChannelColour": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "LightmappedLightsRedChannelColour": [
+     1.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "materialDiffuse": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "is_shared_asset": false
+   },
+   "textures": {
+    "19_97_AA_7C": {
+     "image": "19_97_AA_7C",
+     "shared_library": true,
+     "size": [
+      512,
+      256
+     ]
+    },
+    "10_C3_82_CD": {
+     "image": "10_C3_82_CD",
+     "shared_library": true,
+     "size": [
+      512,
+      256
+     ]
+    },
+    "AA_47_3D_4D": {
+     "image": "AA_47_3D_4D",
+     "shared_library": false,
+     "size": [
+      16,
+      16
+     ]
+    }
+   }
+  },
+  "32_5B_10_71": {
+   "props": {
+    "shader_type": "Vehicle_Opaque_PaintGloss_Textured_LightmappedLights_Wrap",
+    "SamplerStateIds": [
+     "AF_5A_0B_82",
+     "AF_5A_0B_82",
+     "AF_5A_0B_82",
+     "AF_5A_0B_82"
+    ],
+    "MaterialShadowMapBias": [
+     0.001,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mSelfIlluminationMultiplier": [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mPaintColourIndex": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "LightmappedLightsGreenChannelColour": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "LightmappedLightsBlueChannelColour": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "LightmappedLightsRedChannelColour": [
+     1.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "is_shared_asset": false
+   },
+   "textures": {
+    "13_94_2A_CA": {
+     "image": "13_94_2A_CA",
+     "shared_library": true,
+     "size": [
+      4,
+      4
+     ]
+    },
+    "89_20_8C_6D": {
+     "image": "89_20_8C_6D",
+     "shared_library": true,
+     "size": [
+      4,
+      4
+     ]
+    }
+   }
+  },
+  "32_B6_EC_BE": {
+   "props": {
+    "shader_type": "Vehicle_Glass_Emissive_Coloured_Singlesided_Wrap",
+    "SamplerStateIds": [
+     "AF_5A_0B_82",
+     "AF_5A_0B_82",
+     "AF_5A_0B_82"
+    ],
+    "MaterialShadowMapBias": [
+     1e-05,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "ReversingColour": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mSelfIlluminationMultiplier": [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "UnusedColour": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "mCrackedGlassSpecularColour": [
+     0.196,
+     0.655,
+     0.788,
+     1.0
+    ],
+    "mCrackedGlassSpecularControls": [
+     0.11,
+     3.5,
+     1.0,
+     0.0
+    ],
+    "BrakeColour": [
+     0.25,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "mGlassControls": [
+     0.05,
+     0.5,
+     15.0,
+     0.55
+    ],
+    "RunningColour": [
+     0.07036,
+     0.07036,
+     0.07036,
+     1.0
+    ],
+    "mGlassColour": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "is_shared_asset": false
+   },
+   "textures": {
+    "89_20_8C_6D": {
+     "image": "89_20_8C_6D",
+     "shared_library": true,
+     "size": [
+      4,
+      4
+     ]
+    }
+   }
+  },
+  "34_58_EF_23": {
+   "props": {
+    "shader_type": "Vehicle_Wheel_Opaque",
+    "SamplerStateIds": [
+     "AF_5A_0B_82",
+     "AF_5A_0B_82"
+    ],
+    "MaterialShadowMapBias": [
+     1e-05,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mDiffuseFresnel": [
+     3.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    "LightMultipliers": [
+     0.7,
+     0.5,
+     1.0,
+     0.0
+    ],
+    "mReflectionControls": [
+     0.0,
+     0.0,
+     3.0,
+     0.0
+    ],
+    "mSpecularControls": [
+     0.0,
+     0.2,
+     22.0,
+     0.0
+    ],
+    "mBlurredReflectionControls": [
+     0.225,
+     0.5,
+     12.0,
+     0.0
+    ],
+    "g_flipUvsOnFlippedTechnique": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "is_shared_asset": false
+   },
+   "textures": {
+    "6E_35_F0_E5": {
+     "image": "6E_35_F0_E5",
+     "shared_library": false,
+     "size": [
+      512,
+      512
+     ]
+    },
+    "1A_25_C4_3C": {
+     "image": "1A_25_C4_3C",
+     "shared_library": true,
+     "size": [
+      4,
+      4
+     ]
+    }
+   }
+  },
+  "46_4A_D9_AD": {
+   "props": {
+    "shader_type": "Vehicle_Wheel_Opaque",
+    "SamplerStateIds": [
+     "AF_5A_0B_82",
+     "AF_5A_0B_82"
+    ],
+    "MaterialShadowMapBias": [
+     1e-05,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mDiffuseFresnel": [
+     3.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    "LightMultipliers": [
+     0.5,
+     0.5,
+     1.0,
+     0.0
+    ],
+    "mReflectionControls": [
+     0.0,
+     0.0,
+     3.0,
+     0.0
+    ],
+    "mSpecularControls": [
+     3.5,
+     0.3,
+     60.0,
+     0.0
+    ],
+    "mBlurredReflectionControls": [
+     0.225,
+     0.5,
+     12.0,
+     0.0
+    ],
+    "g_flipUvsOnFlippedTechnique": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "is_shared_asset": false
+   },
+   "textures": {
+    "DC_D0_1E_13": {
+     "image": "DC_D0_1E_13",
+     "shared_library": false,
+     "size": [
+      32,
+      32
+     ]
+    },
+    "1A_25_C4_3C": {
+     "image": "1A_25_C4_3C",
+     "shared_library": true,
+     "size": [
+      4,
+      4
+     ]
+    }
+   }
+  },
+  "6C_0F_D8_35": {
+   "props": {
+    "shader_type": "Vehicle_1Bit_Textured_Normalmapped_Reflective",
+    "SamplerStateIds": [
+     "25_7A_8E_DB",
+     "25_7A_8E_DB"
+    ],
+    "MaterialShadowMapBias": [
+     0.001,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "LightMultipliers": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mReflectionControls": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mSpecularControls": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "materialDiffuse": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "is_shared_asset": false
+   },
+   "textures": {
+    "87_BA_B8_30": {
+     "image": "87_BA_B8_30",
+     "shared_library": false,
+     "size": [
+      64,
+      64
+     ]
+    }
+   }
+  },
+  "6C_35_1E_66": {
+   "props": {
+    "shader_type": "Vehicle_1Bit_Textured_Normalmapped_Reflective",
+    "SamplerStateIds": [
+     "25_7A_8E_DB",
+     "25_7A_8E_DB"
+    ],
+    "MaterialShadowMapBias": [
+     0.001,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "LightMultipliers": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mReflectionControls": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mSpecularControls": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "materialDiffuse": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "is_shared_asset": false
+   },
+   "textures": {
+    "18_6B_12_E9": {
+     "image": "18_6B_12_E9",
+     "shared_library": false,
+     "size": [
+      128,
+      128
+     ]
+    }
+   }
+  },
+  "6E_DE_CC_7F": {
+   "props": {
+    "shader_type": "Vehicle_1Bit_Textured_Normalmapped_Reflective",
+    "SamplerStateIds": [
+     "25_7A_8E_DB",
+     "25_7A_8E_DB"
+    ],
+    "MaterialShadowMapBias": [
+     0.001,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "LightMultipliers": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mReflectionControls": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mSpecularControls": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "materialDiffuse": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "is_shared_asset": false
+   },
+   "textures": {
+    "1E_85_56_F6": {
+     "image": "1E_85_56_F6",
+     "shared_library": false,
+     "size": [
+      64,
+      64
+     ]
+    }
+   }
+  },
+  "70_5A_10_AF": {
+   "props": {
+    "shader_type": "Vehicle_Opaque_Textured_Phong",
+    "SamplerStateIds": [
+     "AF_5A_0B_82"
+    ],
+    "MaterialShadowMapBias": [
+     0.0015,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "LightMultipliers": [
+     1.0,
+     0.7,
+     0.0,
+     0.0
+    ],
+    "mSpecularControls": [
+     0.05,
+     0.3,
+     2.0,
+     1.0
+    ],
+    "materialDiffuse": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "is_shared_asset": false
+   },
+   "textures": {
+    "3B_03_30_18": {
+     "image": "3B_03_30_18",
+     "shared_library": false,
+     "size": [
+      256,
+      256
+     ]
+    }
+   }
+  },
+  "7A_7D_42_67": {
+   "props": {
+    "shader_type": "Vehicle_1Bit_Textured_NormalMapped_Emissive_AO_Livery",
+    "SamplerStateIds": [
+     "AF_5A_0B_82",
+     "25_7A_8E_DB",
+     "AF_5A_0B_82",
+     "AF_5A_0B_82",
+     "AF_5A_0B_82"
+    ],
+    "mScratchSpecularControls": [
+     0.01,
+     0.15,
+     5.0,
+     0.0
+    ],
+    "mEmissiveAdditiveAmount": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "MaterialShadowMapBias": [
+     0.001,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mSelfIlluminationMultiplier": [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "LightMultipliers": [
+     1.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    "mSpecularControls": [
+     2.0,
+     0.3,
+     100.0,
+     0.35
+    ],
+    "LightmappedLightsGreenChannelColour": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "LightmappedLightsBlueChannelColour": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "LightmappedLightsRedChannelColour": [
+     1.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "materialDiffuse": [
+     0.01681,
+     0.01681,
+     0.01681,
+     1.0
+    ],
+    "is_shared_asset": false,
+    "mReflectionControls": [
+     0.02,
+     0.2,
+     20.0,
+     0.0
+    ]
+   },
+   "textures": {
+    "57_AF_8D_E1": {
+     "image": "57_AF_8D_E1",
+     "shared_library": false,
+     "size": [
+      256,
+      256
+     ]
+    },
+    "13_94_2A_CA": {
+     "image": "13_94_2A_CA",
+     "shared_library": true,
+     "size": [
+      4,
+      4
+     ]
+    },
+    "85_68_7E_F0": {
+     "image": "85_68_7E_F0",
+     "shared_library": true,
+     "size": [
+      2048,
+      2048
+     ]
+    },
+    "89_20_8C_6D": {
+     "image": "89_20_8C_6D",
+     "shared_library": true,
+     "size": [
+      4,
+      4
+     ]
+    }
+   }
+  },
+  "7C_24_9C_A8": {
+   "props": {
+    "shader_type": "Vehicle_Glass_Emissive_Coloured",
+    "SamplerStateIds": [
+     "AF_5A_0B_82",
+     "AF_5A_0B_82",
+     "AF_5A_0B_82"
+    ],
+    "MaterialShadowMapBias": [
+     0.001,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "ReversingColour": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mSelfIlluminationMultiplier": [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "UnusedColour": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "mCrackedGlassSpecularColour": [
+     0.196,
+     0.655,
+     0.788,
+     1.0
+    ],
+    "mCrackedGlassSpecularControls": [
+     0.11,
+     3.5,
+     1.0,
+     0.0
+    ],
+    "BrakeColour": [
+     0.25,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "mGlassControls": [
+     0.03,
+     0.1,
+     25.0,
+     0.8
+    ],
+    "RunningColour": [
+     0.07036,
+     0.07036,
+     0.07036,
+     1.0
+    ],
+    "mGlassColour": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "is_shared_asset": false
+   },
+   "textures": {
+    "89_20_8C_6D": {
+     "image": "89_20_8C_6D",
+     "shared_library": true,
+     "size": [
+      4,
+      4
+     ]
+    }
+   }
+  },
+  "9A_24_2D_3A": {
+   "props": {
+    "shader_type": "Vehicle_Wheel_Opaque",
+    "SamplerStateIds": [
+     "AF_5A_0B_82",
+     "AF_5A_0B_82"
+    ],
+    "MaterialShadowMapBias": [
+     1e-05,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mDiffuseFresnel": [
+     3.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    "LightMultipliers": [
+     0.5,
+     0.5,
+     1.0,
+     0.0
+    ],
+    "mReflectionControls": [
+     0.0,
+     0.0,
+     3.0,
+     0.0
+    ],
+    "mSpecularControls": [
+     3.5,
+     0.3,
+     60.0,
+     0.0
+    ],
+    "mBlurredReflectionControls": [
+     0.225,
+     0.5,
+     12.0,
+     0.0
+    ],
+    "g_flipUvsOnFlippedTechnique": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "is_shared_asset": false
+   },
+   "textures": {
+    "6E_35_F0_E5": {
+     "image": "6E_35_F0_E5",
+     "shared_library": false,
+     "size": [
+      512,
+      512
+     ]
+    },
+    "1A_25_C4_3C": {
+     "image": "1A_25_C4_3C",
+     "shared_library": true,
+     "size": [
+      4,
+      4
+     ]
+    }
+   }
+  },
+  "9A_C1_2B_51": {
+   "props": {
+    "shader_type": "Vehicle_Tyre",
+    "SamplerStateIds": [
+     "AF_5A_0B_82",
+     "AF_5A_0B_82",
+     "AF_5A_0B_82",
+     "AF_5A_0B_82"
+    ],
+    "LightMultipliers": [
+     0.8,
+     0.4,
+     0.0,
+     0.0
+    ],
+    "mSpecularControls": [
+     0.122,
+     1.0,
+     35.0,
+     1.0
+    ],
+    "is_shared_asset": false
+   },
+   "textures": {
+    "3F_AA_EB_B3": {
+     "image": "3F_AA_EB_B3",
+     "shared_library": true,
+     "size": [
+      1024,
+      1024
+     ]
+    },
+    "4C_9F_9C_E7": {
+     "image": "4C_9F_9C_E7",
+     "shared_library": true,
+     "size": [
+      1024,
+      1024
+     ]
+    },
+    "7E_2B_B1_A9": {
+     "image": "7E_2B_B1_A9",
+     "shared_library": true,
+     "size": [
+      512,
+      512
+     ]
+    },
+    "6D_7E_D1_84": {
+     "image": "6D_7E_D1_84",
+     "shared_library": true,
+     "size": [
+      256,
+      256
+     ]
+    }
+   }
+  },
+  "9C_C5_4A_58": {
+   "props": {
+    "shader_type": "Vehicle_Opaque_Textured",
+    "SamplerStateIds": [
+     "AF_5A_0B_82"
+    ],
+    "MaterialShadowMapBias": [
+     0.001,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "LightMultipliers": [
+     1.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    "mSpecularControls": [
+     0.01,
+     0.05,
+     80.0,
+     0.0
+    ],
+    "materialDiffuse": [
+     0.0319,
+     0.0319,
+     0.0319,
+     1.0
+    ],
+    "is_shared_asset": false
+   },
+   "textures": {
+    "75_6F_07_D2": {
+     "image": "75_6F_07_D2",
+     "shared_library": false,
+     "size": [
+      4,
+      4
+     ]
+    }
+   }
+  },
+  "A4_84_14_99": {
+   "props": {
+    "shader_type": "Vehicle_Opaque_Emissive_Reflective_AO",
+    "SamplerStateIds": [
+     "CC_CD_0F_AE",
+     "AF_5A_0B_82"
+    ],
+    "mEmissiveAdditiveAmount": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "MaterialShadowMapBias": [
+     0.001,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mSelfIlluminationMultiplier": [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "LightMultipliers": [
+     1.0,
+     1.0,
+     1.0,
+     0.0
+    ],
+    "mReflectionControls": [
+     0.02,
+     0.3,
+     5.0,
+     0.0
+    ],
+    "mSpecularControls": [
+     0.0,
+     0.2,
+     10.0,
+     0.0
+    ],
+    "LightmappedLightsGreenChannelColour": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "LightmappedLightsBlueChannelColour": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "LightmappedLightsRedChannelColour": [
+     1.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "materialDiffuse": [
+     0.00802,
+     0.00802,
+     0.00802,
+     1.0
+    ],
+    "is_shared_asset": false
+   },
+   "textures": {
+    "13_94_2A_CA": {
+     "image": "13_94_2A_CA",
+     "shared_library": true,
+     "size": [
+      4,
+      4
+     ]
+    },
+    "89_20_8C_6D": {
+     "image": "89_20_8C_6D",
+     "shared_library": true,
+     "size": [
+      4,
+      4
+     ]
+    }
+   }
+  },
+  "B9_35_E6_2A": {
+   "props": {
+    "shader_type": "Vehicle_Opaque_Textured_Phong",
+    "SamplerStateIds": [
+     "AF_5A_0B_82"
+    ],
+    "MaterialShadowMapBias": [
+     0.0015,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "LightMultipliers": [
+     1.0,
+     0.7,
+     0.0,
+     0.0
+    ],
+    "mSpecularControls": [
+     0.05,
+     0.3,
+     2.0,
+     1.0
+    ],
+    "materialDiffuse": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "is_shared_asset": false
+   },
+   "textures": {
+    "50_61_47_4B": {
+     "image": "50_61_47_4B",
+     "shared_library": false,
+     "size": [
+      4,
+      4
+     ]
+    }
+   }
+  },
+  "BD_59_AE_AE": {
+   "props": {
+    "shader_type": "Vehicle_Opaque_Textured_NormalMapped_Emissive_AO",
+    "SamplerStateIds": [
+     "AF_5A_0B_82",
+     "AF_5A_0B_82",
+     "AF_5A_0B_82",
+     "AF_5A_0B_82"
+    ],
+    "mEmissiveAdditiveAmount": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "MaterialShadowMapBias": [
+     0.001,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mSelfIlluminationMultiplier": [
+     12.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "LightMultipliers": [
+     1.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    "mSpecularControls": [
+     0.05,
+     0.3,
+     60.0,
+     1.0
+    ],
+    "LightmappedLightsGreenChannelColour": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "LightmappedLightsBlueChannelColour": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "LightmappedLightsRedChannelColour": [
+     1.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "materialDiffuse": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "is_shared_asset": false
+   },
+   "textures": {
+    "66_B5_56_5A": {
+     "image": "E7_A5_A4_93",
+     "shared_library": true,
+     "size": [
+      4,
+      4
+     ]
+    },
+    "13_94_2A_CA": {
+     "image": "13_94_2A_CA",
+     "shared_library": true,
+     "size": [
+      4,
+      4
+     ]
+    },
+    "85_22_D5_EB": {
+     "image": "85_22_D5_EB",
+     "shared_library": false,
+     "size": [
+      4,
+      4
+     ]
+    }
+   }
+  },
+  "C4_90_4F_49": {
+   "props": {
+    "shader_type": "Vehicle_Opaque_Textured_NormalMapped_Emissive_AO",
+    "SamplerStateIds": [
+     "AF_5A_0B_82",
+     "AF_5A_0B_82",
+     "AF_5A_0B_82",
+     "AF_5A_0B_82"
+    ],
+    "mEmissiveAdditiveAmount": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "MaterialShadowMapBias": [
+     0.001,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mSelfIlluminationMultiplier": [
+     3.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "LightMultipliers": [
+     1.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    "mSpecularControls": [
+     0.05,
+     0.3,
+     60.0,
+     1.0
+    ],
+    "LightmappedLightsGreenChannelColour": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "LightmappedLightsBlueChannelColour": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "LightmappedLightsRedChannelColour": [
+     1.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "materialDiffuse": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "is_shared_asset": false
+   },
+   "textures": {
+    "66_B5_56_5A": {
+     "image": "E7_A5_A4_93",
+     "shared_library": true,
+     "size": [
+      4,
+      4
+     ]
+    },
+    "23_5C_FD_6F": {
+     "image": "23_5C_FD_6F",
+     "shared_library": false,
+     "size": [
+      512,
+      512
+     ]
+    },
+    "13_94_2A_CA": {
+     "image": "13_94_2A_CA",
+     "shared_library": true,
+     "size": [
+      4,
+      4
+     ]
+    },
+    "89_20_8C_6D": {
+     "image": "89_20_8C_6D",
+     "shared_library": true,
+     "size": [
+      4,
+      4
+     ]
+    }
+   }
+  },
+  "CF_3F_73_41": {
+   "props": {
+    "shader_type": "Vehicle_Opaque_Textured_Phong",
+    "SamplerStateIds": [
+     "AF_5A_0B_82"
+    ],
+    "MaterialShadowMapBias": [
+     0.0015,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "LightMultipliers": [
+     1.0,
+     0.7,
+     0.0,
+     0.0
+    ],
+    "mSpecularControls": [
+     0.05,
+     0.3,
+     2.0,
+     1.0
+    ],
+    "materialDiffuse": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "is_shared_asset": false
+   },
+   "textures": {
+    "57_AF_8D_E1": {
+     "image": "57_AF_8D_E1",
+     "shared_library": false,
+     "size": [
+      256,
+      256
+     ]
+    }
+   }
+  },
+  "D4_6F_87_71": {
+   "props": {
+    "shader_type": "Vehicle_Opaque_PaintGloss_Textured_LightmappedLights_ColourOverride_Livery",
+    "SamplerStateIds": [
+     "AF_5A_0B_82",
+     "AF_5A_0B_82",
+     "AF_5A_0B_82",
+     "AF_5A_0B_82",
+     "AF_5A_0B_82"
+    ],
+    "mScratchSpecularControls": [
+     0.4,
+     0.15,
+     50.0,
+     0.0
+    ],
+    "mEmissiveAdditiveAmount": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "MaterialShadowMapBias": [
+     0.001,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mEnvSpecularControls": [
+     0.0,
+     0.2,
+     1.0,
+     0.0
+    ],
+    "pearlescentColour": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "mDiffuseFresnel": [
+     2.0,
+     0.65,
+     1.15,
+     0.0
+    ],
+    "mPearlescentPower": [
+     5.55367,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mSelfIlluminationMultiplier": [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "LightMultipliers": [
+     1.35,
+     1.35,
+     1.0,
+     0.0
+    ],
+    "mReflectionControls": [
+     0.04,
+     0.8,
+     17.0,
+     0.0
+    ],
+    "mSpecularControls": [
+     0.1,
+     0.1,
+     170.0,
+     0.95076
+    ],
+    "LightmappedLightsGreenChannelColour": [
+     0.95597,
+     0.94731,
+     1.0,
+     1.0
+    ],
+    "LightmappedLightsBlueChannelColour": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "LightmappedLightsRedChannelColour": [
+     1.0,
+     0.02122,
+     0.00304,
+     1.0
+    ],
+    "materialDiffuse": [
+     0.01681,
+     0.01681,
+     0.01681,
+     1.0
+    ],
+    "is_shared_asset": false
+   },
+   "textures": {
+    "61_27_6C_77": {
+     "image": "61_27_6C_77",
+     "shared_library": false,
+     "size": [
+      128,
+      128
+     ]
+    },
+    "13_94_2A_CA": {
+     "image": "13_94_2A_CA",
+     "shared_library": true,
+     "size": [
+      4,
+      4
+     ]
+    },
+    "11_BF_74_F7": {
+     "image": "11_BF_74_F7",
+     "shared_library": true,
+     "size": [
+      1024,
+      1024
+     ]
+    },
+    "85_68_7E_F0": {
+     "image": "85_68_7E_F0",
+     "shared_library": true,
+     "size": [
+      2048,
+      2048
+     ]
+    },
+    "89_20_8C_6D": {
+     "image": "89_20_8C_6D",
+     "shared_library": true,
+     "size": [
+      4,
+      4
+     ]
+    }
+   }
+  },
+  "D7_F3_3C_AA": {
+   "props": {
+    "shader_type": "Vehicle_Greyscale_Textured_Normalmapped_Reflective",
+    "SamplerStateIds": [
+     "25_7A_8E_DB",
+     "25_7A_8E_DB"
+    ],
+    "MaterialShadowMapBias": [
+     0.001,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "LightMultipliers": [
+     3.0,
+     5.0,
+     0.0,
+     0.0
+    ],
+    "mReflectionControls": [
+     0.5,
+     0.5,
+     3.0,
+     0.0
+    ],
+    "mSpecularControls": [
+     5.0,
+     0.5,
+     60.0,
+     1.0
+    ],
+    "materialDiffuse": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "is_shared_asset": false
+   },
+   "textures": {
+    "4B_CC_0A_C7": {
+     "image": "4B_CC_0A_C7",
+     "shared_library": false,
+     "size": [
+      256,
+      256
+     ]
+    }
+   }
+  },
+  "F6_EE_CA_4D": {
+   "props": {
+    "shader_type": "Vehicle_Opaque_Reflective",
+    "SamplerStateIds": [],
+    "MaterialShadowMapBias": [
+     0.001,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "LightMultipliers": [
+     1.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    "mReflectionControls": [
+     1.0,
+     1.0,
+     3.0,
+     0.0
+    ],
+    "mSpecularControls": [
+     0.05,
+     0.1,
+     4.0,
+     0.0
+    ],
+    "materialDiffuse": [
+     0.20156,
+     0.20156,
+     0.20156,
+     1.0
+    ],
+    "is_shared_asset": false
+   },
+   "textures": {}
+  }
+ }
+}
