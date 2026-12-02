@@ -4,3 +4,4 @@ __pycache__/
 *.blend1
 *.BIN
 
+!plugins/hpr-modding/skills/hpr-car-modding/references/materials/hpr_materials.blend

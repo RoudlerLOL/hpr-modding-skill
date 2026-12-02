@@ -41,3 +41,10 @@
 3. Effects: count roots/copies; the ID pass has **lost** copies before. Restore from the reference with the same names.
 
 `fix_gt1_postid.py` and `fix_tvr_steerbone.py` do 1 and 2.
+
+### Exporter messages that are expected (don't "fix" them)
+- `WARNING: number of textures (n) on material X is different from the m required by the shader` - a sampler was left empty on
+  purpose (e.g. an RGB normal map removed); the exporter writes the game default there.
+- `WARNING: file C5_1A_CE_8A already exists ... Replacing it` - the game's default flat normal being added for those empty slots.
+- `muResourceEntriesCount does not match the number of resource entries` - informational.
+A real problem is an `ERROR:` line, an exception, or `EXP RESULT {'CANCELLED'}`.

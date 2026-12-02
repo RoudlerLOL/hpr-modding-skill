@@ -5,6 +5,28 @@ All paths are relative to this skill's folder. **Copy a script into the car's `s
 Blender scripts: `& "<blender.exe>" -b <file.blend> --python <script> -- <args>`. Bundle scripts: `python -I <script> <args>`.
 Setup check: `python -I scripts/check_setup.py`.
 
+## The pipeline tools (SKILL.md runs them in order)
+| Script | What |
+|---|---|
+| `scripts/blender/align_to_wheelbase.py -- --reference <ref> [--align rear\|front] [--out work\wheels_pos.json] --save` | Moves the model so one axle sits ON the stock axle (wheelbase kept); writes the wheel-empty positions |
+| `scripts/blender/create_structure.py -- --slot <slot> --reference <ref> --save` | VEH_<slot>_MS + Graphics/Wheels empties (stock values) + Skeleton/ControlMesh/Effects/Driver via the Criterion helpers |
+| `scripts/blender/classify_glass.py -- [--render <prefix>] [--assign] --save` | Every glass panel -> windscreen / side / rear window / headlight / engine-bay / red tail / reflector; --assign gives each its own material |
+| `scripts/blender/make_badges.py -- [<materials>] --save` | Badges, lettering, decals as transparent cut-outs (never squares) + the right shader |
+| `scripts/blender/apply_preset.py -- suggest` / `map <map.json>` / `<role> <mat>...` | Real Huracan/Chiron materials (values + node names) on the car's own textures; lamp lightmaps; white AO; hex names |
+| `scripts/blender/find_mirrors.py -- --assign --save` | Side-mirror glass onto the mirror preset |
+| `scripts/blender/make_tyre_blur.py -- [<tyre materials>] [--axis u\|v] --save` | Own tyres: motion-blurred tyre texture into BlurDiffuseTextureSampler |
+| `scripts/blender/fit_stock_tyres.py -- --reference <ref> [--outer-mm F,R] --save` | Stock tyres (all LODs) centred on each rim, bead 10 mm under the lip |
+| `scripts/blender/make_plate.py -- --reference <ref> [--at x,y,z --normal x,y,z] [--no-plate] --save` | Source plates out; the STOCK plate in, snapped to the body (1.5 mm), lit with the headlights |
+| `scripts/blender/prepare_textures.py -- --save` | Power-of-two PNGs with hex IDs in texturesuild; normal maps out of colour slots |
+| `scripts/blender/transfer_normals.py -- <Car>_aligned.blend --save` | Source shading onto the body (fixes streaky paint); refuses if not lined up |
+| `scripts/blender/skin_build.py -- [--steer <names> \| --steer-box x0,y0,z0,x1,y1,z1] [--render <prefix>] --save` | Every vertex weighted; steering wheel on the steering bone |
+| `scripts/blender/place_driver.py -- --reference <ref> --save` | Steering bone on the wheel centre; driver = stock driver moved with the wheel |
+| `scripts/blender/effects_tool.py -- list` / `hide\|unhide\|delete\|duplicate --id/--root/--kind ... --save` | Effects on request (glows off, boost duplicated, ...) |
+| `scripts/blender/tidy_materials.py -- --save` | Drops unused slots, merges identical materials (material count) |
+| `scripts/blender/audit_build.py -- --reference <ref>` | **The gate**: AUDIT PASS or FAIL lines naming the fix |
+| `scripts/blender/finish_and_export.py -- --reference <ref>` | Audit -> Criterion ID pass -> post-ID fixes -> audit -> export (background) |
+| `scripts/blender/post_id_fix.py -- --reference <ref> --save` | After a manual ID pass: reversed library names, steering bone, driver |
+
 ## Identify parts on the source model (Blender, read-only)
 | Script | What |
 |---|---|

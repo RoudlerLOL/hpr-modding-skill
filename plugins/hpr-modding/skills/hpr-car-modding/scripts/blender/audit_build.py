@@ -1,0 +1,279 @@
+"""THE GATE: a build is not done until this prints AUDIT PASS. Read-only.
+Usage: blender -b <build.blend> --python audit_build.py -- --reference <ref_slot.blend> [--tyres stock|own] [--plate yes|no]
+Fails (FAIL lines) on every fault seen in real test builds:
+ - meshes outside the HPR collections (floating leftovers), materials without an HPR shader
+ - materials not made by apply_preset.py (hand-written values instead of the Huracan/Chiron/stock values)
+ - a NORMAL MAP in a colour slot (lavender seats), an RGB normal map in an HPR normal slot, empty colour slots,
+   lit lamps without a lightmap, missing / non-power-of-two / byte-reversed library textures
+ - streaky shading on the paint (custom normals broken), paint tinted by vertex colour
+ - no tyres, or tyres not centred on / sized to the rims; tyre layout different from the stock tyre
+ - source licence plate left in, no plate, plate floating off the body
+ - mirror glass without the mirror values
+ - steering bone off the wheel centre, driver far from the measured seat offsets
+ - more entries per type than the stock car, Model slot/LOD layouts different from the stock car
+Exit code 1 if anything FAILs."""
+import bpy, bmesh, os, sys, math, runpy, io, contextlib
+from mathutils import Vector
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hpr_common as H
+
+pos, flags = H.args()
+saved_argv = sys.argv[:]
+TYRES = flags.get('--tyres', 'stock'); PLATE = flags.get('--plate', 'yes')
+fails, warns = [], []
+def FAIL(msg): fails.append(msg); print('FAIL', msg)
+def WARN(msg): warns.append(msg); print('WARN', msg)
+def OK(msg): print('OK  ', msg)
+
+veh = H.veh_collection()
+if veh is None: FAIL('no VEH_<slot>_MS collection: the HPR structure is missing'); print('AUDIT FAIL'); sys.exit(1)
+meshes = H.collection_meshes(veh); mset = set(meshes)
+
+# ---------------------------------------------------------------- leftovers / shaders / presets
+stray = [o.name for o in bpy.data.objects if o.type == 'MESH' and o not in mset and o.visible_get()]
+(FAIL if stray else OK)('meshes outside the HPR collections: %s' % (stray[:10] or 'none'))
+used = {s.material for o in meshes for s in o.material_slots if s.material}
+noshader = [m.name for m in used if not m.get('shader_type')]
+(FAIL if noshader else OK)('materials without an HPR shader: %s' % (noshader[:10] or 'none'))
+wheel_meshes = set(H.collection_meshes(H.sub('_Wheels')))
+stock_wheel = {s.material for o in wheel_meshes for s in o.material_slots if s.material and s.material.get('shader_type') == 'Vehicle_Tyre'}
+untagged = [m.name for m in used if m.get('shader_type') and not m.get('hpr_preset') and m not in stock_wheel]
+(FAIL if untagged else OK)('materials not made by apply_preset.py (no Huracan/Chiron/stock values): %s' % (untagged[:12] or 'none'))
+
+# ---------------------------------------------------------------- exporter: every resource needs a hex ID name
+def hexok(n): return bool(H.HEX.match(n.split('.')[0]))
+bad = sorted({m.name for m in used if not hexok(m.name)} |
+             {n.image.name for m in used if m.node_tree for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image and not n.image.get('is_shared_asset') and not hexok(n.image.name)} |
+             {o.name for o in meshes if not hexok(o.name)} |
+             {o.name for o in bpy.data.objects if o.type == 'EMPTY' and ('object_index' in o) and not hexok(o.name)})
+(FAIL if bad else OK)('resource names the exporter rejects ("ResourceId is not a valid hexadecimal string"): %s' % (bad[:12] or 'none'))
+
+# ---------------------------------------------------------------- textures
+for m in used:
+    if not m.node_tree: continue
+    st = m.get('shader_type') or ''
+    for n in m.node_tree.nodes:
+        if n.type != 'TEX_IMAGE': continue
+        im = n.image
+        if n.name in H.COLOUR_SLOTS:
+            if im is None and 'Glass' not in st: FAIL('%s: colour slot %s is EMPTY (part goes untextured in game)' % (m.name, n.name))
+            elif im is not None and not im.get('is_shared_asset') and H.is_normal_map(im, m): FAIL('%s: NORMAL MAP %s used as colour in %s' % (m.name, im.name, n.name))
+        if n.name in H.NORMAL_SLOTS and im is not None and not im.get('is_shared_asset') and not H.is_hpr_normal(im):
+            FAIL('%s: %s holds an RGB normal map %s (HPR wants X in alpha, Y in green): leave it empty or convert it' % (m.name, n.name, im.name))
+        if n.name in H.AO_SLOTS and im is not None and H.is_black_texture(im):
+            FAIL('%s: AO slot holds BLACK texture %s -> the part renders BLACK in game (use the white AO %s)' % (m.name, im.name, H.WHITE_AO))
+        if n.name == 'LightmapLightsTextureSampler' and im is None and m.get('hpr_lamp_channel'):
+            FAIL('%s: lit lamp without a lightmap' % m.name)
+        if im is None: continue
+        if im.get('is_shared_asset'):
+            base = im.name.split('.')[0]
+            if not os.path.exists(H.lib_path(base)):
+                rev = '_'.join(reversed(base.split('_')))
+                FAIL('%s: library texture %s not found%s' % (m.name, base, ' (byte-REVERSED: run post_id_fix.py)' if os.path.exists(H.lib_path(rev)) else ''))
+        else:
+            w, h = im.size
+            if not w or not h: FAIL('%s: texture %s has no pixels (missing file)' % (m.name, im.name))
+            elif w & (w - 1) or h & (h - 1) or w < 4 or h < 4: FAIL('%s: texture %s is %dx%d, not power-of-two (run prepare_textures.py)' % (m.name, im.name, w, h))
+            if '.' in im.name: FAIL('texture name %s has a .00x suffix' % im.name)
+OK('texture checks done')
+
+# ---------------------------------------------------------------- skinning (damage + moving parts)
+for o in H.collection_meshes(H.sub('_Graphics')):
+    if not o.vertex_groups:
+        FAIL('%s has NO skinning (no vertex groups): no damage deformation, steering wheel/wing cannot move. Weight it to the stock bones' % o.name); continue
+    unw = sum(1 for v in o.data.vertices if not any(g.weight > 0 for g in v.groups))
+    (FAIL if unw > 0.01 * len(o.data.vertices) else OK)('%s skinning: %d of %d verts unweighted' % (o.name, unw, len(o.data.vertices)))
+
+# ---------------------------------------------------------------- UV2 (AO / lightmap layout)
+import numpy as _np
+for o in H.collection_meshes(H.sub('_Graphics')):
+    u1, u2 = o.data.uv_layers.get('UVMap'), o.data.uv_layers.get('UV2Map')
+    if u2 is None: FAIL('%s: no UV2Map (AO/lightmap layout)' % o.name); continue
+    a = _np.empty(len(u2.data) * 2); u2.data.foreach_get('uv', a)
+    if len(a) and (a.min() < -0.5 or a.max() > 1.5):
+        WARN('%s: UV2Map spans %.1f..%.1f (stock cars keep it in 0..1). Fine with the 4x4 AO/lightmaps of the presets, wrong with a baked AO' % (o.name, a.min(), a.max()))
+
+# ---------------------------------------------------------------- lamp glass never glows; the plate lights up
+for m in used:
+    st = m.get('shader_type') or ''
+    if 'Glass' in st:
+        gc = list(m.get('mGlassColour', [0, 0, 0]))[:3]; si = list(m.get('mSelfIlluminationMultiplier', [0]))[0]
+        red = m.get('hpr_preset') == 'red_tail_glass' or (gc[0] > 0.1 and gc[0] > 3 * max(gc[1], gc[2], 1e-4))
+        if red and si > 0: FAIL('%s: red tail glass GLOWS (self-illumination %.1f): it must be 0 (red_tail_glass preset)' % (m.name, si))
+plate_mats = {m for m in used if m.get('hpr_preset') in ('plate', 'plate_stock') or (m.node_tree and any(n.type == 'TEX_IMAGE' and n.name == 'DiffuseTextureSampler' and n.image and n.image.name.startswith(H.PLATE_TEX) for n in m.node_tree.nodes))}
+for m in plate_mats:
+    lm = m.node_tree.nodes.get('LightmapLightsTextureSampler') if m.node_tree else None
+    st = H.image_stats(lm.image) if lm is not None and lm.image is not None else None
+    (OK if st and st[1] > 0.05 else FAIL)('plate %s: lightmap %s%s' % (m.name, (lm.image.name if lm is not None and lm.image else 'NONE'), '' if st and st[1] > 0.05 else ' -> the plate will NOT light up with the headlights (needs green: make_plate.py)'))
+
+# ---------------------------------------------------------------- badges / decals must be cut-outs, not squares
+for m in used:
+    if not (m.get('hpr_preset') in ('badge', 'wheel_decal') or m.get('hpr_cutout')) or not m.node_tree: continue   # grilles on trim_1bit may be solid
+    d = m.node_tree.nodes.get('DiffuseTextureSampler'); im = d.image if d is not None else None
+    if im is None or im.get('is_shared_asset'): continue
+    st = H.image_stats(im)
+    import numpy as _n
+    a = _n.empty(im.size[0] * im.size[1] * 4, dtype=_n.float32); im.pixels.foreach_get(a); clear = (a[3::4] < 0.5).mean()
+    if m.get('hpr_preset') == 'badge':   # greyscale badge shader: alpha = brightness
+        lum = a.reshape(-1, 4)[:, :3].max(1); clear = max(clear, (lum < 0.1).mean())
+    (FAIL if clear < 0.05 else OK)('%s (%s): %.0f%% of the texture is transparent%s' % (m.name, m.get('hpr_preset'), clear * 100, ' -> renders as a SOLID RECTANGLE: run make_badges.py' if clear < 0.05 else ''))
+
+# ---------------------------------------------------------------- paint shading + vertex colour
+for o in H.collection_meshes(H.sub('_Graphics')):
+    paint = {i for i, s in enumerate(o.material_slots) if s.material and 'PaintGloss' in (s.material.get('shader_type') or '')}
+    if not paint: continue
+    me = o.data; me.calc_normals_split(); dv = []
+    for p in me.polygons:
+        if p.material_index in paint:
+            for li in p.loop_indices: dv.append(math.degrees(p.normal.angle(me.loops[li].normal, 0)))
+    dv.sort(); p95 = dv[int(len(dv) * .95)] if dv else 0
+    if o.get('renderable_index', 0) == 0:
+        (OK if me.has_custom_normals else FAIL)('%s paint shading: %s custom normals (p95 %.0f deg)%s' % (o.name, 'has' if me.has_custom_normals else 'NO', p95, '' if me.has_custom_normals else ' -> streaky paint: run transfer_normals.py'))
+    vc = me.color_attributes.get('VColor1')
+    if vc and vc.domain == 'CORNER':
+        cols = [vc.data[li].color for p in me.polygons if p.material_index in paint for li in p.loop_indices[:1]]
+        dark = sum(1 for c in cols if min(c[:3]) < 0.9) / max(1, len(cols))
+        (FAIL if dark > 0.05 else OK)('%s paint VColor1: %.0f%% of paint faces tinted (must be white)' % (o.name, dark * 100))
+
+# ---------------------------------------------------------------- reference (stock car)
+REF = None
+if isinstance(flags.get('--reference'), str):
+    REF = H.load_reference(flags['--reference'])
+else:
+    WARN('no --reference: stock comparisons skipped (tyre layout, plate, counts, layouts, driver)')
+
+# ---------------------------------------------------------------- tyres and rims
+is_tyre = lambda o: any(s.material and s.material.get('shader_type') == 'Vehicle_Tyre' for s in o.material_slots)
+wc = H.sub('_Wheels')
+corners = {}
+for e in [o for o in (wc.objects if wc else []) if o.type == 'EMPTY' and 'placement' in o]: corners.setdefault(e['placement'], []).append(e)
+if len(corners) < 4: FAIL('wheels: only %d corners with wheel empties' % len(corners))
+for pl, es in sorted(corners.items()):
+    tyres = [c for e in es for c in e.children if c.type == 'MESH' and is_tyre(c)]
+    if not tyres: FAIL('%s: NO TYRE (stock tyres: fit_stock_tyres.py)' % pl); continue
+    te = tyres[0].parent
+    rims = [c for e in es if e is not te and e.get('spinnable', True) for c in e.children if c.type == 'MESH' and not is_tyre(c)]
+    if not rims: FAIL('%s: no rim' % pl); continue
+    inv = te.matrix_world.inverted()
+    def P(o): return [inv @ o.matrix_world @ v.co for v in o.data.vertices]
+    lod0 = min(tyres, key=lambda t: t.get('renderable_index', 0)); tp = P(lod0)
+    rim = max(rims, key=lambda r: (lambda p: max(q.y for q in p) - min(q.y for q in p))(P(r))); rp = P(rim)
+    cen = lambda p: Vector(((min(q.y for q in p) + max(q.y for q in p)) / 2, (min(q.z for q in p) + max(q.z for q in p)) / 2))
+    tc, rc = cen(tp), cen(rp)
+    t_in = min(math.hypot(q.y - tc.x, q.z - tc.y) for q in tp); r_out = max(math.hypot(q.y - rc.x, q.z - rc.y) for q in rp)
+    off = (tc - rc).length * 1000; gap = (r_out - t_in) * 1000
+    (FAIL if off > 3 else OK)('%s: tyre centre %.1f mm from the rim centre' % (pl, off))
+    (FAIL if not (2 <= gap <= 25) else OK)('%s: tyre bead %.1f mm under the rim lip (want ~10)' % (pl, gap))
+    if REF and TYRES == 'stock':
+        rt = [o for o in REF.objects if o and o.type == 'MESH' and o.parent and o.parent.get('placement') == pl and is_tyre(o)]
+        if rt and sorted(t.get('renderable_index') for t in tyres) != sorted(t.get('renderable_index') for t in rt):
+            FAIL('%s: tyre LOD meshes %s differ from stock %s' % (pl, sorted(t.get('renderable_index') for t in tyres), sorted(t.get('renderable_index') for t in rt)))
+
+# ---------------------------------------------------------------- wheel shaders
+for pl, es in sorted(corners.items()):
+    for e in es:
+        for c in [c for c in e.children if c.type == 'MESH']:
+            for s in c.material_slots:
+                st = (s.material.get('shader_type') or '') if s.material else ''
+                if not (st.startswith('Vehicle_Wheel') or st == 'Vehicle_Tyre'):
+                    FAIL('%s: wheel part %s uses %s (wheel parts need a Vehicle_Wheel_* shader, tyres Vehicle_Tyre: rim/brake_disc/caliper/wheel_decal/tyre presets)' % (pl, c.name, st or 'NO shader'))
+                elif 'Brakedisc' in st and not (s.material.node_tree.nodes.get('BlurDiffuseTextureSampler') and s.material.node_tree.nodes['BlurDiffuseTextureSampler'].image):
+                    FAIL('%s: %s uses the Brakedisc shader without its own blur textures (glows white): use the brake_disc preset' % (pl, s.material.name))
+OK('wheel shader checks done')
+
+# ---------------------------------------------------------------- wheelbase + wheel empties on the wheels (physics)
+if REF and len(corners) == 4:
+    st = {}
+    for o in REF.objects:
+        if o.type == 'EMPTY' and o.get('placement'): st.setdefault(o['placement'], o.matrix_world.translation.copy())
+    bw = {pl: es[0].matrix_world.translation.copy() for pl, es in corners.items()}
+    if len(st) == 4:
+        dev = {ax: abs(((bw[ax + 'right'] + bw[ax + 'left']) / 2).y - ((st[ax + 'right'] + st[ax + 'left']) / 2).y) * 1000 for ax in ('front', 'rear')}
+        best = min(dev, key=dev.get)
+        (FAIL if dev[best] > 10 else OK)('wheelbase: %s axle %.0f mm from the stock %s axle (other axle %.0f mm). One axle must sit on stock: align_to_wheelbase.py' % (best, dev[best], best, max(dev.values())))
+    for pl, es in sorted(corners.items()):
+        rims = [c for e in es if e.get('spinnable', True) for c in e.children if c.type == 'MESH' and not is_tyre(c)]
+        if not rims: continue
+        rim = max(rims, key=lambda r: r.dimensions.length)
+        pts = [rim.matrix_world @ v.co for v in rim.data.vertices]
+        rc = Vector([(min(p[i] for p in pts) + max(p[i] for p in pts)) / 2 for i in range(3)])
+        e0 = es[0].matrix_world.translation
+        d = Vector((0, rc.y - e0.y, rc.z - e0.z)).length * 1000
+        (FAIL if d > 5 else OK)('%s: wheel empty %.1f mm from the rim centre%s' % (pl, d, ' (the physics wheel is not where the visible wheel is)' if d > 5 else ''))
+
+# ---------------------------------------------------------------- plate
+plate_faces, src_plate = [], []
+for o in meshes:
+    for p in o.data.polygons:
+        m = o.material_slots[p.material_index].material if p.material_index < len(o.material_slots) else None
+        if m is None: continue
+        if m.get('hpr_preset') in ('plate', 'plate_stock') or (m.node_tree and any(n.type == 'TEX_IMAGE' and n.image and n.image.name.startswith(H.PLATE_TEX) for n in m.node_tree.nodes)):
+            plate_faces.append((o, p))
+        elif H.PLATE_RX.search(m.name) and not H.NOT_PLATE_RX.search(m.name):
+            src_plate.append(m.name)
+(FAIL if src_plate else OK)('source plate faces left in: %s' % (sorted(set(src_plate))[:5] or 'none'))
+if PLATE == 'yes':
+    if not plate_faces: FAIL('no plate (make_plate.py --reference <stock>)')
+    else:
+        dg = bpy.context.evaluated_depsgraph_get(); gaps = []
+        for o, p in [x for x in plate_faces if x[0].get('renderable_index', 0) == 0][:40]:
+            c = o.matrix_world @ p.center; n = (o.matrix_world.inverted().transposed().to_3x3() @ p.normal).normalized()
+            hit, loc, *_ = bpy.context.scene.ray_cast(dg, c - n * 0.0005, -n, distance=0.1)
+            gaps.append((loc - c).length * 1000 if hit else 100)
+        gaps.sort(); g = gaps[len(gaps) // 2] if gaps else 100
+        (FAIL if g > 6 else OK)('plate: %d faces, gap to the body %.1f mm (stock cars: 1-4 mm)%s' % (len(plate_faces), g, ' FLOATING' if g > 6 else ''))
+elif plate_faces: WARN('--plate no, but %d plate faces exist' % len(plate_faces))
+
+# ---------------------------------------------------------------- glass: every kind on its own material
+buf = io.StringIO(); sys.argv = saved_argv[:saved_argv.index('--') + 1]
+with contextlib.redirect_stdout(buf): runpy.run_path(os.path.join(H.HERE, 'classify_glass.py'), run_name='__main__')
+sys.argv = saved_argv
+for line in buf.getvalue().splitlines():
+    if 'FUSED' in line: FAIL('glass ' + line.split('FUSED ')[1].replace(' -> run with --assign', '') + ' -> classify_glass.py --assign')
+    elif 'no material mixes' in line: OK('glass: no material mixes windscreen / windows / lamp glass / reflectors')
+
+# ---------------------------------------------------------------- mirrors
+buf = io.StringIO()
+saved = sys.argv[:]; sys.argv = saved[:saved.index('--') + 1]
+with contextlib.redirect_stdout(buf): runpy.run_path(os.path.join(H.HERE, 'find_mirrors.py'), run_name='__main__')
+sys.argv = saved
+for line in buf.getvalue().splitlines():
+    if not line.startswith('MIRROR'): continue
+    if 'NOT FOUND' in line: WARN(line[7:] + ' - check the mirrors in a render')
+    elif "preset mirror" in line: OK(line[7:])
+    else:
+        names = line.split("material(s) ['")[1].split("']")[0].split("', '") if "material(s) ['" in line else []
+        good = [n for n in names if bpy.data.materials.get(n) and bpy.data.materials[n].get('shader_type') == 'Vehicle_Opaque_Reflective'
+                and list(bpy.data.materials[n].get('mReflectionControls', [0]))[:3] == [1.0, 1.0, 3.0]]
+        (OK if good and len(good) == len(names) else FAIL)(line[7:] + ('' if good and len(good) == len(names) else ' -> no mirror values: run find_mirrors.py --assign'))
+
+# ---------------------------------------------------------------- steering + driver
+buf = io.StringIO(); sys.argv = saved[:saved.index('--') + 1] + ['--check'] + (['--reference', flags['--reference']] if REF else [])
+try:
+    with contextlib.redirect_stdout(buf): runpy.run_path(os.path.join(H.HERE, 'place_driver.py'), run_name='__main__')
+except SystemExit as e:
+    FAIL('steering/driver: %s' % e)
+sys.argv = saved
+for line in buf.getvalue().splitlines():
+    if 'off by' in line:
+        mm = float(line.split('off by ')[1].split(' mm')[0]); (FAIL if mm > 30 else OK)('steering bone %.0f mm from the wheel centre%s' % (mm, ' (run place_driver.py / post_id_fix.py)' if mm > 30 else ''))
+    if 'DRV CHECK' in line: (WARN if 'WARN' in line else OK)('driver ' + line.split('DRV CHECK ')[1])
+
+# ---------------------------------------------------------------- counts and layouts vs stock
+if REF:
+    rmats = {m.name for o in REF.objects if o and o.type == 'MESH' for s in o.material_slots if s.material for m in [s.material]}
+    rtex = {i.name.split('.')[0] for i in REF.images if i and not i.get('is_shared_asset') and i.size[0]}
+    btex = {n.image.name.split('.')[0] for m in used if m.node_tree for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image and not n.image.get('is_shared_asset')}
+    (FAIL if len(used) > len(rmats) else OK)('materials %d vs stock %d%s' % (len(used), len(rmats), ' -> run tidy_materials.py, then atlas small ones' if len(used) > len(rmats) else ''))
+    (FAIL if len(btex) > len(rtex) else OK)('own textures %d vs stock %d (pack small ones into an atlas if over)' % (len(btex), len(rtex)))
+    rg = {o.get('object_index'): (list(o.get('renderable_indices', [])), [round(x) for x in o.get('lod_distances', [])]) for o in REF.objects if o and o.type == 'EMPTY' and 'object_index' in o and not o.get('placement')}
+    for e in H.graphics_parts():
+        lay = (list(e.get('renderable_indices', [])), [round(x) for x in e.get('lod_distances', [])])
+        if e['object_index'] in rg:
+            st_ri, st_lod = rg[e['object_index']]; ri, lod = lay
+            same = len(ri) == len(st_ri) and all((a == 255) == (b == 255) for a, b in zip(ri, st_ri)) and lod == st_lod
+            if not same: FAIL('part %s layout %s differs from stock %s (keep the slot count, the 255 holes and the LOD distances)' % (e['object_index'], lay, (st_ri, st_lod)))
+    OK('layout/count checks done')
+
+print('AUDIT %s: %d fail, %d warn' % ('PASS' if not fails else 'FAIL', len(fails), len(warns)))
+sys.exit(1 if fails else 0)

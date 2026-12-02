@@ -10,7 +10,7 @@ def check(label, cond, hint=''):
 addons = os.environ.get('HPR_ADDONS_DIR') or os.path.expandvars(r'%APPDATA%\Blender Foundation\Blender\3.6\scripts\addons')
 print('add-ons folder:', addons, '(set HPR_ADDONS_DIR to override)')
 check('add-ons folder exists', os.path.isdir(addons), 'install Blender 3.6 and the HPR add-ons, or set HPR_ADDONS_DIR')
-for f in ('bundle_packer_unpacker.py', 'import_nfshpr_models.py', 'export_hpr_models.py'):
+for f in ('bundle_packer_unpacker.py', 'import_nfshpr_models.py', 'export_hpr_models.py', 'criterion_modding_helpers.py'):
     check(f, os.path.isfile(os.path.join(addons, f)), "install DGIorio's HPR add-ons into Blender 3.6")
 lib = os.path.join(addons, 'NeedForSpeedHotPursuit', 'NFSHPR_Library_PC')
 check('game library (NFSHPR_Library_PC)', os.path.isdir(os.path.join(lib, 'Texture')), 'comes with the HPR add-ons')

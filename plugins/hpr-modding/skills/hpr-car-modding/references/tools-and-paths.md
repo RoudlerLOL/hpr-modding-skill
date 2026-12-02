@@ -5,6 +5,7 @@
 |---|---|
 | **Blender 3.6** | The HPR add-ons target 3.6. Newer Blender versions are not supported. Ask the user for the path to `blender.exe` and note it in the car's `STATUS.md`. |
 | **DGIorio's HPR add-ons** | `import_nfshpr_models.py` (importer), `export_hpr_models.py` (exporter, `bpy.ops.export_nfshpr.data`), `bundle_packer_unpacker.py` (bundles). They are installed in Blender's add-ons folder. Not included here. |
+| **DGIorio's Criterion modding helpers** | `criterion_modding_helpers.py` (v3.2+): builds Skeleton/ControlMesh/Effects/Driver from the game library and runs the ID pass (`create_structure.py`, `finish_and_export.py`). Not included here. |
 | **Game library** | Shipped with the add-ons: `<addons>\NeedForSpeedHotPursuit\NFSHPR_Library_PC\` (shared textures in `Texture\`, shaders in `SHADERS\Shader\<id>_<n>.dat`). |
 | **Python 3** (any recent) + numpy for some scripts | Bundle scripts run outside Blender: `python -I script.py ...`. They load the packer with a mocked `bpy`. |
 | Stock car bundles | `VEH_<slot>_MS/EN/ENCMP.BIN` from the game's `VEHICLES` folder. Copy them out first: game files are locked (byte `0x08` = `0x10`). |
@@ -27,7 +28,7 @@
 - PowerShell 5 writes UTF-8 **with a BOM**: read with `utf-8-sig`, or write with `[Text.UTF8Encoding]::new($false)`.
 - In a release `.ps1`, don't pipe a step into `Select-Object -First N`: it stops the pipeline and the script exits 255.
 
-## Project layout (one folder per car)
+## Project layout (one folder per car, ALWAYS in `%USERPROFILE%\Downloads\<Car> project\`)
 - `<Car>_as_sent.blend`: copy of the source model. Never edit it.
 - `reference_<slot>\`: the slot's stock (or reference) bundles, plus a throwaway import.
 - `<Car>_<slot>_build.blend`: current file. `<Car>_<slot>_IDs_as_saved.blend`: the user's ID save. `..._build_as_exported.blend`: exactly what was exported.

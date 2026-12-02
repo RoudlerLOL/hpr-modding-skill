@@ -8,6 +8,8 @@ You need **one** of these AI apps, installed and signed in:
 - **Claude Code**: the Claude desktop app (Code tab) or the `claude` terminal app
 - **Codex**: OpenAI's Codex app or CLI
 
+> ⚠️ Mods made with this skill are not guaranteed to be perfect: always check the export in game and fine-tune it by hand.
+
 ## Part 1: Install the skill
 
 ### Step 1: Download it
@@ -54,6 +56,7 @@ The skill teaches the AI how to mod. To build mods, your PC also needs:
 
 1. **Blender 3.6.** It must be 3.6: newer versions don't work with the add-ons. Get it from blender.org → Download → "Previous versions".
 2. **DGIorio's NFS Hot Pursuit Remastered add-ons** (importer, exporter, bundle packer), installed into Blender 3.6.
+   Also **DGIorio's Criterion modding helpers** (`criterion_modding_helpers.py`), installed the same way.
 3. **Python 3** from **python.org**. During install, **tick "Add python.exe to PATH"** at the bottom of the first screen.
 4. **NFS Hot Pursuit Remastered** itself (your own copy).
 

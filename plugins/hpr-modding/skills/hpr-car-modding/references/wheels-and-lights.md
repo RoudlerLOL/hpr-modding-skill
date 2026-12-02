@@ -28,7 +28,7 @@ blender -b <source.blend> --python classify_wheels.py -- work\wheels.json --rend
 - **Wheel decals** (rim lettering, centre cap, caliper badge) go **into the wheel meshes** on wheel shaders, never on the body.
 - Calipers ≥ 20 mm clear of the spokes (measure the spokes only), and they don't spin (`spinnable` off).
 - Discs and calipers: double-sided, with loop normals along each face (`facing.py` / `caliper_cull_view.py`). Calipers often face inward.
-- Disc shader: Wheel_Opaque + library SpecularAndAO `3C_C4_25_1A` (preset `brake_disc`). The Brakedisc shader only works with its own spec/blur textures.
+- Disc shader: Wheel_Opaque + library SpecularAndAO `1A_25_C4_3C` (preset `brake_disc`). The Brakedisc shader only works with its own spec/blur textures.
 - Tyres: the model's own tyre with a motion-blurred BlurDiffuse (blur along the circumferential UV axis, box ±1/20) on a copy of the slot's tyre material, or the stock tyre resized (bead 10 mm under the rim lip, 8 mm inside the lip face). Track: tyre about 15 mm inside the arch lip.
 
 ## Lights: `scripts/blender/classify_lamps.py`
@@ -61,3 +61,37 @@ blender -b <source.blend> --python classify_lamps.py -- work\lamps.json --render
 - A lamp half wrong on one side: `probe_mirror_mats.py` compares every face with its mirror twin.
 - Coplanar duplicate faces kill lit inserts: `coplanar.py`.
 - **Change only what the user reported.** Unrequested light tweaks made lights duller every time.
+
+## Glass: `scripts/blender/classify_glass.py`
+Source models often put the windscreen, side windows, rear window and headlight glass on ONE material (the Z06 test did), so an
+agent that keeps materials as they are fuses them. Always run `classify_glass.py --render renders\glass` (look at it), then `--assign`:
+every kind gets its own material from its preset.
+
+| Role | Rule | Preset |
+|---|---|---|
+| windscreen | big panel crossing the centre line, front of the cabin | `windscreen` |
+| side_windows | facing sideways at window height | `side_windows` |
+| rear_window | upright panel(s) behind the cabin | `side_windows` |
+| engine_glass | flat, upward-facing panel(s) behind the cabin (mid-engine cover) | `headlight_glass` (same values as the headlight housing glass) |
+| headlight_glass | small panels in the front (or rear clear) lamp zone | `headlight_glass` |
+| red_tail_glass | red panels in the rear lamp zone | `red_tail_glass` (self-illumination 0: tail glass NEVER glows) |
+| reflector | small, low, red/amber, away from the tail lamps | `unlit_lamp` (never glows, never part of the tail glass) |
+
+## Badges, lettering, decals: `scripts/blender/make_badges.py`
+A badge renders as a square when its texture has no transparency or sits on a shader that ignores it. Run `make_badges.py` BEFORE
+`apply_preset.py`: it builds the cut-out (alpha from the material's alpha link, the texture's alpha, or brightness against a dark
+background) and picks the shader: greyscale/chrome lettering -> `badge`, coloured logos -> `trim_1bit`. The audit fails any badge
+or decal texture with less than 5 % transparent pixels.
+
+## Effects: `scripts/blender/effects_tool.py`
+`list` shows every effect root (EffectId, copies, positions, a kind guessed from position: front_lamp, rear_lamp, rear_centre_high,
+exhaust, wheel, under, roof). Then on the user's request: `hide` (copies 5 m under the car: counts unchanged, the usual way to drop
+lamp glows), `unhide`, `delete`, `duplicate --times N` (e.g. more boost flames). Select with `--id` (safest), `--root` or `--kind`.
+Kinds are guesses: "exhaust" covers smoke, backfire and boost alike, so duplicate the boost by its id. Report counts before/after.
+
+## Plate and driver
+- `make_plate.py --reference <ref>`: the vanilla car's own plate (geometry, UVs, material), following the body's tilt, every corner
+  1.5 mm off the body, lit with the headlights (green lightmap). Reruns replace the previous plate.
+- `place_driver.py --reference <ref>`: the Driver empty is the game's driver-model anchor. On every car measured it sits ~0.36 m
+  towards the centre line and ~0.80 m below the steering-wheel centre (within ~7 cm fore/aft). The tool keeps the stock driver
+  relative to the steering wheel (stock driver + how far the wheel moved) and warns if that is > 10 cm off those offsets.

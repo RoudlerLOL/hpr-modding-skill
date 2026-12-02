@@ -22,7 +22,7 @@ Full values for every material: `references/materials/huracan_performante.json` 
 | Tail lamp heightmap | `Vehicle_Rearlights_Heightmap`, LightMultipliers [5,4,0,0] | Huracán `B9_A7_8F_4E` |
 | Mirror | `Vehicle_Opaque_Reflective` | Huracán `49_7A_69_73` |
 | Badge (greyscale) | `Vehicle_Greyscale_Textured_Normalmapped_Reflective` / CGT `3C_4B_4F_E7` (alpha = brightness) | Huracán `A0_11_A9_F0` |
-| Rim / disc / hub | `Vehicle_Wheel_Opaque` (disc: SpecularAndAO = library `3C_C4_25_1A`; **not** the Brakedisc shader without its own spec/blur textures, it glows white) | Huracán `2D_97_F1_AA`; F1 `3B_1D_43_D7` |
+| Rim / disc / hub | `Vehicle_Wheel_Opaque` (disc: SpecularAndAO = library `1A_25_C4_3C`; **not** the Brakedisc shader without its own spec/blur textures, it glows white) | Huracán `2D_97_F1_AA`; F1 `3B_1D_43_D7` |
 | Caliper | `Vehicle_Wheel_1Bit_Alpha_Normalmap` (colour only from `mMaterialDiffuse` ×5: white shows neon) **or** `Vehicle_Wheel_Opaque` with the texture | Huracán `48_96_69_47` |
 | Wheel decal | `Vehicle_Wheel_1Bit_Alpha` | Huracán `08_51_C7_08`; F1 `59_2B_DF_72` |
 | Tyre | `Vehicle_Tyre`, LightMultipliers [0.8,0.4,0,0] | Huracán `E9_DC_73_D4` |
@@ -37,7 +37,7 @@ Full values for every material: `references/materials/huracan_performante.json` 
 - **Change only what the user reported.** Unrequested light tweaks made the lights duller every time.
 
 **Known texture IDs**
-- Plate texture `10_C3_82_CD`; game-default flat normal `C5_1A_CE_8A`; default lightmap `EB_1B_16_5D`; disc SpecularAndAO `3C_C4_25_1A`.
+- Plate texture `10_C3_82_CD`; game-default flat normal `C5_1A_CE_8A`; default lightmap `EB_1B_16_5D`; disc SpecularAndAO `1A_25_C4_3C`.
 - Library `66_B5_56_5A` is flat **grey**, not a flat normal.
 - **Never generate a flat-normal PNG**: DXT5 turned it into a tilted normal (harsh black/white patches on the Duerta calipers). HPR normals are grey with half alpha (X in alpha, Y in green).
 
