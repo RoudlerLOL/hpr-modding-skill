@@ -10,24 +10,27 @@ An agent skill for **Claude Code** and **OpenAI Codex** that teaches the AI how 
 - **Bundle tools**: unpack/pack, compare, engine stats and torque scaling, gearbox top-speed cap, chase-camera swap, paint and palette editing, sound ports, slot porting, release checks.
 - **Keeps sessions cheap**: the agent reads a short `SKILL.md` plus your car's `STATUS.md`, and opens a reference file only when the task needs it.
 
-## Install
+## Install (2 minutes, no experience needed)
 
-### Claude Code
+**➡️ New to this? Follow the step-by-step guide: [INSTALL.md](INSTALL.md).**
+
+Short version (Windows, works for Claude Code and Codex):
+1. Click the green **`<> Code`** button above → **Download ZIP**.
+2. Right-click the ZIP → **Extract All...** → **Extract**.
+3. Open the unzipped folder (and the folder of the same name inside it), then double-click **`install.bat`** and type `1` (Claude Code), `2` (Codex) or `3` (both).
+4. Close your AI app completely and open it again.
+
+<details>
+<summary>Advanced: install as a Claude Code plugin, or by hand</summary>
+
+**Claude Code plugin** (in the `claude` terminal app):
 ```
 /plugin marketplace add RoudlerLOL/hpr-modding-skill
 /plugin install hpr-modding@hpr-modding-skill
 ```
-Then start a new session in your car's project folder. The skill loads when you talk about HPR modding. You can also call it directly with `/hpr-car-modding`.
 
-### OpenAI Codex
-Codex uses the same skill format. Copy the skill folder into your Codex skills folder (PowerShell):
-```powershell
-git clone https://github.com/RoudlerLOL/hpr-modding-skill "$HOME\hpr-modding-skill"
-```
-```powershell
-New-Item -ItemType Directory -Force "$HOME\.agents\skills" | Out-Null; Copy-Item -Recurse -Force "$HOME\hpr-modding-skill\plugins\hpr-modding\skills\hpr-car-modding" "$HOME\.agents\skills\"
-```
-Restart Codex, then type `$hpr-car-modding` or pick it from `/skills`. Codex also uses it on its own when you talk about HPR modding. Older Codex versions read `~/.codex/skills` instead of `~/.agents/skills`: copy it there if it doesn't show up. To update later, `git pull` in the clone and copy the folder again.
+**By hand:** copy `plugins/hpr-modding/skills/hpr-car-modding` into `~/.claude/skills/` (Claude Code) or `~/.agents/skills/` (Codex; older versions use `~/.codex/skills/`). In Codex, call it with `$hpr-car-modding` or `/skills`.
+</details>
 
 ## Requirements (not included)
 - **Blender 3.6** (the add-ons don't support newer versions).
@@ -35,10 +38,7 @@ Restart Codex, then type `$hpr-car-modding` or pick it from `/skills`. Codex als
 - **Python 3** (with `numpy`) for the bundle scripts.
 - Your own copy of the game. Stock `VEH_*.BIN` files come from your game's `VEHICLES` folder.
 
-The scripts find the add-ons in Blender 3.6's default add-ons folder. Set `HPR_ADDONS_DIR` if yours is elsewhere. Check your setup with:
-```
-python -I plugins/hpr-modding/skills/hpr-car-modding/scripts/check_setup.py "C:\path\to\blender.exe"
-```
+The scripts find the add-ons in Blender 3.6's default add-ons folder. Set `HPR_ADDONS_DIR` if yours is elsewhere. To check everything is in place, ask your AI: *"Run the HPR setup check. My Blender is at C:\path\to\blender.exe"*.
 
 ## Your own style
 Copy `references/preferences-template.md` to `HPR_PREFERENCES.md` in the folder that holds your car projects and edit it (stats, camera, materials, tyres, lights). Without it, the agent uses the defaults in the template and asks about the rest.
