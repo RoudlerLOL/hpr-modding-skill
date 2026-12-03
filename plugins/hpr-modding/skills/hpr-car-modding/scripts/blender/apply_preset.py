@@ -83,7 +83,9 @@ def apply(target_name, role, channel=None, tint=None):
         ao = nodes.get(slot)
         if ao is not None and (ao.image is None or H.is_black_texture(ao.image)):
             ao.image = H.lib_image(H.WHITE_AO)
-    if role in ('badge', 'wheel_decal') and d is not None and d.image is not None and not d.image.get('is_shared_asset'):
+    solid = old.get('hpr_badge_solid')
+    if solid: new['hpr_badge_solid'] = solid   # a shaped badge plate stays solid (make_badges.py KEEP)
+    if role in ('badge', 'wheel_decal') and not solid and d is not None and d.image is not None and not d.image.get('is_shared_asset'):
         img, clear = H.cutout_image(d.image, tdir)   # badges/decals must be cut-outs: no transparency = a solid (chrome) rectangle
         if img is not d.image: d.image = img; print('NOTE %s: badge/decal texture had no transparency -> cut-out %s (%.0f%% transparent)' % (target_name, img.name, clear * 100))
         new['hpr_cutout'] = True
@@ -116,6 +118,8 @@ def apply(target_name, role, channel=None, tint=None):
     elif lm is not None and lm.image is None and role == 'plate':
         lm.image = H.solid_image((0, 0.11, 0, 1), tdir, size=16, gradient=(1, 0.11, 0.29))
     new['hpr_preset'] = role
+    for k in ('hpr_uvs_from_source', 'hpr_cutout'):
+        if old.get(k) and k not in new.keys(): new[k] = old[k]
     if ch: new['hpr_lamp_channel'] = ch
     old.user_remap(new); name = old.name; bpy.data.materials.remove(old)
     if not H.HEX.match(name):

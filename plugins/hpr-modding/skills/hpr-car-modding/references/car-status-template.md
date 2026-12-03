@@ -19,7 +19,9 @@ Keep it under ~60 lines. It is the ONLY file a new session reads for this car. O
 - Tunables: wing lift <m>, torque ×<…>, top <mph>
 
 ## State (<date>)
-- <phase: pre-ID / ID'd / exported / released round N> · tested in game: yes/no
+- <phase: pre-ID / ID'd / exported / released round N>
+- Evidence: viewport <yes/no> · audit <PASS/FAIL> · exporter probe <PASS/FAIL> · re-import <checked/no> · in game (user) <yes/no/pending>
+- Livery: fixed/paintable · source image + UV layer per marking · landmarks: <...>
 
 ## Next
 - <the one next step, or "waiting for user's in-game test">

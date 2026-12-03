@@ -376,6 +376,10 @@ _SKIP = {'is_shared_asset', 'SamplerStateIds', 'LightmappedLightsRedChannelColou
 with bpy.data.libraries.load(H.MATLIB, link=False) as (_df, _dt):
     _dt.materials = [n for n in _df.materials if n.startswith('HPR_')]
 _lib = {m.name[4:]: m for m in _dt.materials if m is not None}
+_ovp = os.path.join(os.path.dirname(bpy.data.filepath), 'work', 'overrides.json')
+_ov = _json.load(open(_ovp, encoding='utf-8')) if os.path.exists(_ovp) else {}   # {"<material>": {"<prop>": {"value": [...], "reason": "...", "source": "..."}}}
+for _mn, _props in _ov.items():
+    for _k, _v in _props.items(): print('NOTE override %s.%s = %s (%s; %s)' % (_mn, _k, _v.get('value'), _v.get('reason', 'NO REASON'), _v.get('source', '?')))
 for m in used:
     role = m.get('hpr_preset'); L = _lib.get(role)
     if L is None: continue
@@ -384,6 +388,7 @@ for m in used:
     bad = []
     for k in L.keys():
         if k in _SKIP or k.startswith('_'): continue
+        if k in _ov.get(m.name, {}) and _ov[m.name][k].get('reason'): continue   # a deliberate, recorded override
         a, b = L[k], m.get(k)
         try: same = b is not None and len(a) == len(b) and all(abs(x - y) < 1e-3 for x, y in zip(a, b))
         except TypeError: same = a == b
@@ -391,6 +396,25 @@ for m in used:
     if bad: FAIL('%s (%s): values differ from the %s library material: %s -> never hand-set values: apply_preset.py %s %s' % (m.name, role, L.get('hpr_preset_source', role), '; '.join(bad[:3]), role, m.name))
 for _m in _dt.materials:
     if _m is not None: bpy.data.materials.remove(_m)
+
+# ---------------------------------------------------------------- exporter UV layers: exact names only (else zeroed UVs in game)
+_KEEP = ('UVMap', 'UV2Map', 'UV3Map', 'UV6Map')
+for o in H.collection_meshes(H.veh_collection()):
+    extra = [n for n in o.data.uv_layers.keys() if n not in _KEEP]
+    if extra: FAIL('%s: UV layers %s - the exporter only knows %s; any other name zeroes the UV channels in game: fix_uv_layers.py' % (o.name, extra, ', '.join(_KEEP)))
+    if o.data.uv_layers and any(n not in o.data.uv_layers for n in ('UV3Map', 'UV6Map')) and any('Livery' in str(s.material.get('shader_type', '')) or 'Wrap' in str(s.material.get('shader_type', '')) for s in o.material_slots if s.material):
+        FAIL('%s: livery/wrap shader but no UV3Map/UV6Map (the livery samples them): fix_uv_layers.py' % o.name)
+
+# ---------------------------------------------------------------- tyre blur normal must be its own image
+for m in used:
+    if 'Tyre' not in str(m.get('shader_type', '')) or not m.node_tree: continue
+    a, b = m.node_tree.nodes.get('NormalTextureSampler'), m.node_tree.nodes.get('BlurNormalTextureSampler')
+    if a is not None and b is not None and a.image is not None and a.image == b.image and not a.image.get('is_shared_asset'):
+        FAIL('%s: blur normal is the SAME image as the normal (%s) -> give the blur its own copy (make_tyre_blur.py)' % (m.name, a.image.name))
+
+# ---------------------------------------------------------------- mirrored right wheels must have the left wheels' winding
+for _r, _l in H.wheel_winding_mismatches():
+    FAIL('%s: right wheel mesh wound opposite to its left twin %s -> shows its INSIDE in game: fix_wheel_winding.py' % (_r.name, _l.name))
 
 print('AUDIT %s: %d fail, %d warn' % ('PASS' if not fails else 'FAIL', len(fails), len(warns)))
 sys.exit(1 if fails else 0)

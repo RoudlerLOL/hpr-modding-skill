@@ -516,5 +516,38 @@ def no_null_black(c):
     if l < 1e-4: return (BLACK_FLOOR, BLACK_FLOOR, BLACK_FLOOR * 1.08)
     k = BLACK_FLOOR / l; return tuple(min(1.0, x * k) for x in c[:3])
 
+def wheel_winding_mismatches():
+    """Right-side wheel meshes whose winding is opposite to their mirrored left twin: [(right, left)]."""
+    from mathutils import Vector
+    def side(o):
+        p = o.parent
+        while p is not None:
+            pl = str(p.get('placement', '')).lower()
+            if pl.endswith('left') or pl.endswith('right'): return 'left' if pl.endswith('left') else 'right'
+            p = p.parent
+        return None
+    def volume(o):
+        vs = [v.co for v in o.data.vertices]; s = 0.0   # LOCAL winding: the game mirrors right wheels itself
+        for p in o.data.polygons:
+            a = vs[p.vertices[0]]
+            for i in range(1, len(p.vertices) - 1): s += a.dot(vs[p.vertices[i]].cross(vs[p.vertices[i + 1]]))
+        return s / 6
+    def centre(o): return o.matrix_world @ (sum((Vector(c) for c in o.bound_box), Vector()) / 8)
+    def closed(o):
+        import bmesh
+        bm = bmesh.new(); bm.from_mesh(o.data); bad = sum(1 for e in bm.edges if not e.is_manifold); n = len(bm.edges); bm.free()
+        return n > 0 and bad <= 0.25 * n   # tyres are open at the bead (~17 %); rims with many open shells are skipped
+    wheels = [o for o in bpy.data.objects if o.type == 'MESH' and side(o)]
+    lefts = [o for o in wheels if side(o) == 'left']; out = []
+    for r in [o for o in wheels if side(o) == 'right']:
+        mats = sorted(s.material.name for s in r.material_slots if s.material)
+        cand = [l for l in lefts if sorted(s.material.name for s in l.material_slots if s.material) == mats]
+        if not cand: continue
+        c = centre(r); twin = min(cand, key=lambda l: (centre(l) - Vector((-c.x, c.y, c.z))).length)
+        if not closed(r) or not closed(twin): continue   # volume sign only means 'normals outward' on a closed mesh
+        vr, vl = volume(r), volume(twin)
+        if abs(vr) > 1e-9 and abs(vl) > 1e-9 and (vr > 0) != (vl > 0): out.append((r, twin))
+    return out
+
 
 load_tags()   # every script sees the tags; the .blend never holds them

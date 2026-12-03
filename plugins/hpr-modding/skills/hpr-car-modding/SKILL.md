@@ -52,13 +52,17 @@ Blender = `& "<blender.exe>" -b <file> --python scripts/blender/<script>.py -- <
    tail `taillight_red:G`, brake `taillight_red:R`, `:RG` only if one element does both; user lamp colours as `"tint": "#RRGGBB"`)
    -> `apply_preset.py map work\map.json` -> `classify_glass.py --assign` -> `find_mirrors.py --assign` ->
    `find_exhaust.py --reference <ref> --assign` -> `make_tyre_blur.py` (own tyres only: blur + generated normal from the tyre itself).
-8. **Wheels and plate:** `fit_stock_tyres.py --reference <ref> [--outer-mm F,R from the real tyre sizes]`; `make_plate.py --reference <ref>`
+8. **Wheels and plate:** `fit_stock_tyres.py --reference <ref> [--outer-mm F,R from the real tyre sizes]`; `fix_wheel_winding.py`
+   (mirrored right wheels must be wound like the left, else the tyre shows its inside in game); `make_plate.py --reference <ref>`
    (stock plate of the vanilla car, snapped to the body, lit with the headlights; `--no-plate` for race cars).
-9. **Textures and shading:** `prepare_textures.py`; `transfer_normals.py <Car>_aligned.blend` (refuses if not lined up).
+9. **Textures, UVs and shading:** `prepare_textures.py`; `fix_uv_layers.py` (exactly UVMap/UV2Map/UV3Map/UV6Map - any other layer
+   name zeroes the UVs in game); `transfer_normals.py <Car>_aligned.blend` (refuses if not lined up).
+   **Livery cars: follow `references/livery.md`** (how the design is authored, `livery_atlas` preset, landmarks).
 10. **Skin and seat:** `skin_build.py [--steer <names> | --steer-box ...] --render renders\chk` (look at it) then `place_driver.py --reference <ref>`.
 11. **Effects** as the user asked: `effects_tool.py list`, then `hide|delete|duplicate --id/--kind` (boost: pick its id from list).
 12. `tidy_materials.py`, then **`audit_build.py --reference <ref>`** until `AUDIT PASS`, and **`render_check.py --close`** - look at every render.
 13. **`finish_and_export.py --reference <ref>`** in the background (6-7 min): audit -> Criterion ID pass -> post-ID fixes -> audit ->
+    exporter probe (`check_export.py`: the UV channels the exporter really writes) ->
     export to `export\`. Only when the user wants an export; otherwise save the .blend.
 14. **Performance** on the exported MS bundle: `python -I scripts/bundle/performance.py set <MS.BIN> release\ --power-to-weight
     NEWHP/NEWKG STOCKHP/STOCKKG --redline R --top MPH [--handling-from <donor MS.BIN>]` (torque, engine + aero top speed, gearbox cap
@@ -66,6 +70,11 @@ Blender = `& "<blender.exe>" -b <file> --python scripts/blender/<script>.py -- <
 After any later ID pass by hand: `post_id_fix.py --reference <ref>` before exporting.
 
 ## Rules that break the car if ignored (the audit enforces them)
+- **Blender 3.6 only.** Never open/save a build in a newer Blender: the file gets a newer header and 3.6 says "not a blend file".
+- **Underside = the floor AND the wheel-well liners**: `underside` (dark, no specular). A white liner shows in game.
+- **Deliberate value changes** (e.g. a lower caliper specular copied from another known-good car) go in `work\overrides.json`
+  (`{"<material>": {"<prop>": {"value": [...], "reason": "...", "source": "..."}}}`) - the audit accepts only recorded overrides.
+- **Evidence is labelled**: viewport / audit / exporter probe / re-import / in game (the user). Never "works in game" before the user says so.
 - **Never add resource entries**; counts per type <= stock (`tidy_materials.py`, then atlas). Keep the stock Model slot/LOD layouts.
 - **Materials only through `apply_preset.py`**, which: takes the car's colour texture from the source material's real colour input
   (never a mask, a normal map or a library texture), bakes Mapping-node tiling into the UVs (else carbon/trim is warped), gives

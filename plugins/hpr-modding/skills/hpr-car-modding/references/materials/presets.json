@@ -172,5 +172,22 @@
   "source": "huracan_performante",
   "material": "3B_72_DF_C1",
   "notes": "Engine bay parts (under the engine cover, behind the cabin) = the Huracan's engine bay material. The car's own texture."
+ },
+ "livery_atlas": {
+  "source": "huracan_performante",
+  "material": "BD_E8_D1_71",
+  "set": {
+   "SamplerStateIds": [
+    "AF_5A_0B_82",
+    "CC_CD_0F_AE",
+    "AF_5A_0B_82",
+    "AF_5A_0B_82",
+    "AF_5A_0B_82"
+   ]
+  },
+  "set_textures": {
+   "LightmapLightsTextureSampler": "EB_1B_16_5D"
+  },
+  "notes": "Full-body livery atlas (numbers, sponsors, colour blocks baked in): the Huracan's Livery_Wrap values + the wrap sampler states of the TVR Cerbera Speed 12's working livery 92_1C_56_B8 + black lightmap. The car's own atlas; UV3Map/UV6Map = UVMap (fix_uv_layers.py). Proven on the Ford GT GTE No. 68."
  }
 }

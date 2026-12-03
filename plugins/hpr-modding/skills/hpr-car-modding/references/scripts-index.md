@@ -26,6 +26,9 @@ Setup check: `python -I scripts/check_setup.py`.
 | `scripts/blender/find_exhaust.py -- --reference <ref> --assign --save` | Exhaust tips (at the exhaust effects) onto the stock car's exhaust values |
 | `scripts/bundle/performance.py show <MS.BIN>` / `set <MS.BIN> <out> [--power-to-weight N S\|--torque-scale x] [--redline] [--top] [--handling-from]` | Acceleration, redline, top speed (engine + aero + gearbox cap), handling copy |
 | `scripts/blender/tidy_materials.py -- --save` | Drops unused slots, merges identical materials (material count) |
+| `scripts/blender/fix_uv_layers.py -- --save` | Exactly UVMap/UV2Map/UV3Map/UV6Map (removed by name); UV3/UV6 = UVMap. Other names zero the UVs in game |
+| `scripts/blender/fix_wheel_winding.py -- --save` | Right wheel meshes wound like their left twins (else tyres show their inside) |
+| `scripts/blender/check_export.py` | Exporter probe: the UV channels the real exporter writes per textured material (run by finish_and_export) |
 | `scripts/blender/render_check.py -- <prefix> [--close]` | EEVEE check renders (4 sides; --close: rear/front lamps, side glass + badges, plate). Render the source too and compare |
 | `scripts/blender/audit_build.py -- --reference <ref>` | **The gate**: AUDIT PASS or FAIL lines naming the fix |
 | `scripts/blender/finish_and_export.py -- --reference <ref>` | Audit -> Criterion ID pass -> post-ID fixes -> audit -> export (background) |

@@ -44,6 +44,13 @@ try:
 finally:
     sys.argv = argv0
 audit('after ID pass')
+sys.argv = base; _code = 0
+try:
+    runpy.run_path(os.path.join(H.HERE, 'check_export.py'), run_name='__main__')
+except SystemExit as e:
+    _code = e.code or 0
+sys.argv = argv0
+if _code: raise SystemExit('FIN stopped: the exporter probe found zeroed UV channels (EXP FAIL lines) - nothing was exported')
 
 ids_path = stem + '_IDs.blend'
 H.save_clean(ids_path); print('FIN saved', ids_path)
