@@ -1,6 +1,6 @@
 {
   "name": "hpr-modding",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Need for Speed Hot Pursuit Remastered car modding: build a car into an HPR slot with DGIorio's Blender 3.6 add-ons, split wheels, identify lights, apply tuned materials, and post-process VEH bundles (stats, camera, paint, sound, wings, porting).",
   "author": { "name": "Roudler" },
   "license": "MIT",

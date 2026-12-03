@@ -91,7 +91,16 @@ try:
         r = lambda s: float(s.split('/')[0]) / float(s.split('/')[1]); scale = r(new) / r(stock)
         print('PERF power-to-weight %s vs stock %s -> torque x%.3f' % (new, stock, scale))
     if scale: cv[6:9] = [round(x * scale, 1) for x in cv[6:9]]
-    if isinstance(flags.get('--redline'), str): cv[4] = float(flags['--redline'])
+    if isinstance(flags.get('--redline'), str):
+        old_red = cv[4]; cv[4] = float(flags['--redline']); f = cv[4] / old_red
+        # the gearbox shift points move WITH the redline (else gears map rpm on two scales and hunt 3-4-3)
+        for gid, t2, gp in gis(d):
+            if t2 != GEARBOX: continue
+            gb = bytearray(open(gp, 'rb').read()); cnt = struct.unpack_from('<I', gb, 0x48)[0]; arr = struct.unpack_from('<I', gb, 0x40)[0]
+            for j in range(1, cnt):
+                p0 = struct.unpack_from('<I', gb, arr + 8 * j)[0] + 0x30; g = list(struct.unpack_from('<4f', gb, p0))
+                if g[1] > 0: g[0] *= f; g[2] *= f if g[2] > 0 else 1; struct.pack_into('<4f', gb, p0, *g)
+            open(gp, 'wb').write(gb); print('PERF gearbox shift points scaled x%.3f with the redline %.0f -> %.0f' % (f, old_red, cv[4]))
     struct.pack_into('<9f', b, dp, *cv)
     top = float(flags['--top']) if isinstance(flags.get('--top'), str) else None
     if top: struct.pack_into('<f', b, 0xB0, top)

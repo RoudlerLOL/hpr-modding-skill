@@ -34,3 +34,12 @@ Writes the One:1 contents into the car's own two camera GIs, keeping the self-ID
 - Engine values via `engines2.py`. Camera bytes match the camera GIs you used.
 - Steering pivot correct in the exported Skeleton.
 - Report what you checked, plus "not tested in game".
+
+### Gearbox: never let it hunt (3-4-3 shifting)
+Gearbox GI `660EE8A4`: per gear (downshift rpm, ratio, max rpm, speed at max rpm). The game derives rpm from the speed fields, so the
+gears must agree with each other and with the engine redline:
+- **Never change a ratio** (an earlier cap made 6th = 5th). The top-speed cap only sets the top gear's max rpm / speed field.
+- **When the redline changes, scale every gear's downshift and max rpm with it** (`performance.py --redline` does).
+- After every upshift (at max rpm of gear j) the rpm in gear j+1 = speed_j / speed_j+1 x max rpm_j+1 must sit **>= 15 % above gear j+1's
+  downshift rpm**, and gear speeds must rise. `gear_cap.py` repairs and prints a `SHIFT check` per upshift; nitro hiding a bounce
+  (it only upshifts with nitro) means this margin was too small.

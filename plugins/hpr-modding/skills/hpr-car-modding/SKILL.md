@@ -55,7 +55,7 @@ Blender = `& "<blender.exe>" -b <file> --python scripts/blender/<script>.py -- <
     export to `export\`. Only when the user wants an export; otherwise save the .blend.
 14. **Performance** on the exported MS bundle: `python -I scripts/bundle/performance.py set <MS.BIN> release\ --power-to-weight
     NEWHP/NEWKG STOCKHP/STOCKKG --redline R --top MPH [--handling-from <donor MS.BIN>]` (torque, engine + aero top speed, gearbox cap
-    together; `show` reads them). Then the chase camera etc. (`references/release-and-stats.md`). The user checks in game afterwards.
+    together, shift points moved with the redline and checked so the box never hunts 3-4-3; `show` reads them). Then the chase camera etc. (`references/release-and-stats.md`). The user checks in game afterwards.
 After any later ID pass by hand: `post_id_fix.py --reference <ref>` before exporting.
 
 ## Rules that break the car if ignored (the audit enforces them)

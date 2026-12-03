@@ -3,8 +3,9 @@ speed = its top speed, is capped correctly). Gearbox GI (type 660ee8a4): per gea
 max rpm in that gear. Uncapped gears (max rpm 0 / speed 0 / speed > top, e.g. the last gear 0,0 or TVR's 1000) let the car run to the
 game limit. For each bundle:
   k = speed x ratio / max rpm from the car's own highest valid gear (its real gearing);
-  last forward gear: ratio = k x redline / top (kept below the previous gear), max rpm = redline, speed = top;
-  any other uncapped forward gear: max rpm = redline, speed = min(top, k x redline / ratio).
+  ratios are NEVER changed; last forward gear: max rpm = the box's shift-rpm level, speed = top; other uncapped gears get the same
+  rpm level and a speed below top; then shift_safe(): speeds always rise and every upshift lands >= 15 % above the next
+  gear's downshift rpm (no 3-4-3 hunting).
 Repacked, verified that only the gearbox GI differs, original backed up as <bin>.before_gearcap. -- <log.txt> [--patch] <bin>..."""
 import os, sys, struct, shutil, types, hashlib
 from unittest import mock
@@ -19,6 +20,15 @@ def unpack(b, tag):
     d = bytearray(open(b, 'rb').read()); d[8:12] = struct.pack('<I', 1)
     tmp = os.path.join(work, tag + '.BIN'); open(tmp, 'wb').write(d); od = os.path.join(work, tag); shutil.rmtree(od, ignore_errors=True); os.makedirs(od)
     assert m.unpack_bundle_hp(tmp, od, 'hpr', 'IDs_' + tag) == 0; return od
+def shift_safe(G, fwd, P=print):
+    """No gear hunting: gear speeds always rise (>= 3 %), and after every upshift (at max rpm of gear j) the rpm in gear j+1
+    (= speed_j / speed_j+1 x max rpm_j+1) sits >= 15 % above gear j+1's downshift rpm. Repairs and reports what it changed."""
+    for a, b in zip(fwd, fwd[1:]):
+        if G[b][3] < G[a][3] * 1.03: P('SHIFT gear %d speed %.0f -> %.0f (was not above gear %d)' % (b, G[b][3], G[a][3] * 1.03, a)); G[b][3] = G[a][3] * 1.03
+        after = G[a][3] / G[b][3] * G[b][2]
+        if G[b][0] > after / 1.15: P('SHIFT gear %d downshift rpm %.0f -> %.0f (after the %d->%d upshift the rpm is %.0f)' % (b, G[b][0], after / 1.15, a, b, after)); G[b][0] = after / 1.15
+    for a, b in zip(fwd, fwd[1:]):
+        P('SHIFT check %d->%d: rpm after upshift %.0f, downshift at %.0f (margin %.0f%%)' % (a, b, G[a][3] / G[b][3] * G[b][2], G[b][0], (G[a][3] / G[b][3] * G[b][2] / max(G[b][0], 1) - 1) * 100))
 def files(d): return {os.path.relpath(os.path.join(r, f), d): hashlib.md5(open(os.path.join(r, f), 'rb').read()).hexdigest() for r, _, fs in os.walk(d) for f in fs if not f.startswith('IDs_') and 'IDs_' not in os.path.relpath(r, d)}
 for i, binp in enumerate(bins):
     tag = 'c%d' % i; od = unpack(binp, tag); gi = os.path.join(od, 'GenesysInstance'); top = red = None; gbf = None
@@ -38,14 +48,16 @@ for i, binp in enumerate(bins):
     before = [tuple(round(x, 3) for x in g) for g in G]
     last = fwd[-1]
     if G[last][2] > 0 and abs(G[last][3] - top) < 0.5 and all(G[j][2] > 0 and G[j][3] <= top + 0.5 for j in fwd):
-        P('OK  ', binp, '| already capped: top %.0f, gears %s' % (top, before)); continue
+        P('OK  ', binp, '| already capped: top %.0f, gears %s' % (top, before)); shift_safe([g[:] for g in G], fwd, P); continue
+    # Cap WITHOUT touching any ratio (a changed ratio made 6th = 5th and the box hunted): the top gear's limit becomes
+    # max rpm = the gearbox's own shift rpm level, speed = top; then make the whole box shift-safe (shift_safe below).
+    lvl = max(G[j][2] for j in fwd if G[j][2] > 0)
     for j in fwd:
         if j == last:
-            r = k * red / top
-            if len(fwd) > 1: r = min(r, G[fwd[-2]][1] * 0.999)
-            G[j][1] = r; G[j][2] = red; G[j][3] = top
+            G[j][2] = lvl; G[j][3] = top
         elif G[j][2] <= 0 or G[j][3] <= 0 or G[j][3] > top + 0.5:
-            G[j][2] = red; G[j][3] = min(top, k * red / G[j][1])
+            G[j][2] = lvl; G[j][3] = min(top * 0.97, k * lvl / G[j][1])
+    shift_safe(G, fwd, P)
     after = [tuple(round(x, 3) for x in g) for g in G]
     P('GEAR', binp, '| top %.0f redline %.0f k %.5f (ref gear %d) |' % (top, red, k, refj), ' '.join('g%d %s->%s' % (j, before[j][1:], after[j][1:]) for j in fwd if before[j] != after[j]))
     if not patch: continue
