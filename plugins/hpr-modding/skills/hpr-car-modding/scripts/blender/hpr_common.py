@@ -550,4 +550,40 @@ def wheel_winding_mismatches():
     return out
 
 
+def shared_id_conflicts():
+    """Objects the exporter would merge: it cuts names at the first '.', so 'AB_CD_EF_01.001' IS Model/Renderable
+    AB_CD_EF_01 and only the first is written; the game then shows THAT mesh (its local geometry + UVs) under the twin's
+    transform. So a twin previews honestly only when its local mesh is the same. Ford GT GTE: left tyres were the right
+    tyres mirrored in local space -> in game they got the right tyres' mapping (sidewall lettering wrong).
+    Returns [(kept, dropped, is_tyre)] for exported EMPTYs/meshes whose local mesh+UVs differ from the kept one."""
+    def meshes(o):
+        return [o] if o.type == 'MESH' else [c for c in o.children_recursive if c.type == 'MESH' and not c.hide_get()]
+    def pts(m):
+        uv = m.data.uv_layers.get('UVMap') or m.data.uv_layers.active; vs = m.data.vertices
+        if uv is None: return set()
+        return {(tuple(round(c, 3) for c in vs[l.vertex_index].co), round(uv.data[i].uv[0], 3), round(uv.data[i].uv[1], 3))
+                for i, l in enumerate(m.data.loops)}
+    def mats(m): return tuple(sorted(s.material.name for s in m.material_slots if s.material))
+    def same(a, b):
+        ma, mb = sorted(meshes(a), key=mats), sorted(meshes(b), key=mats)
+        if [mats(m) for m in ma] != [mats(m) for m in mb]: return False
+        for x, y in zip(ma, mb):
+            if x.data == y.data: continue
+            px, py = pts(x), pts(y)
+            if len(x.data.loops) != len(y.data.loops) or len(px & py) < 0.98 * max(len(px), 1): return False
+        return True
+    def tyre(o): return any('Tyre' in str(s.material.get('shader_type', '')) for m in meshes(o) for s in m.material_slots if s.material)
+    groups = {}
+    for o in bpy.data.objects:
+        if o.hide_get() or o.type not in ('EMPTY', 'MESH') or (o.type == 'MESH' and o.parent is None): continue
+        if o.type == 'EMPTY' and 'object_index' not in o: continue
+        groups.setdefault((o.type, o.name.split('.')[0]), []).append(o)
+    out = []
+    for objs in groups.values():
+        if len(objs) < 2: continue
+        objs.sort(key=lambda o: o.name); keep = objs[0]
+        out += [(keep, o, tyre(o)) for o in objs[1:] if not same(keep, o)]
+    return out
+
+
 load_tags()   # every script sees the tags; the .blend never holds them

@@ -28,6 +28,7 @@ Setup check: `python -I scripts/check_setup.py`.
 | `scripts/blender/tidy_materials.py -- --save` | Drops unused slots, merges identical materials (material count) |
 | `scripts/blender/fix_uv_layers.py -- --save` | Exactly UVMap/UV2Map/UV3Map/UV6Map (removed by name); UV3/UV6 = UVMap. Other names zero the UVs in game |
 | `scripts/blender/fix_wheel_winding.py -- --save` | Right wheel meshes wound like their left twins (else tyres show their inside) |
+| `scripts/blender/split_shared_ids.py -- [--all] --save` | Own ID for a `.001` twin whose local mesh/UVs differ (tyres; `--all` also rims/discs) - the exporter otherwise writes only the base mesh |
 | `scripts/blender/check_export.py` | Exporter probe: the UV channels the real exporter writes per textured material (run by finish_and_export) |
 | `scripts/blender/render_check.py -- <prefix> [--close]` | EEVEE check renders (4 sides; --close: rear/front lamps, side glass + badges, plate). Render the source too and compare |
 | `scripts/blender/audit_build.py -- --reference <ref>` | **The gate**: AUDIT PASS or FAIL lines naming the fix |

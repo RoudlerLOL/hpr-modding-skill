@@ -53,7 +53,9 @@ Blender = `& "<blender.exe>" -b <file> --python scripts/blender/<script>.py -- <
    -> `apply_preset.py map work\map.json` -> `classify_glass.py --assign` -> `find_mirrors.py --assign` ->
    `find_exhaust.py --reference <ref> --assign` -> `make_tyre_blur.py` (own tyres only: blur + generated normal from the tyre itself).
 8. **Wheels and plate:** `fit_stock_tyres.py --reference <ref> [--outer-mm F,R from the real tyre sizes]`; `fix_wheel_winding.py`
-   (mirrored right wheels must be wound like the left, else the tyre shows its inside in game); `make_plate.py --reference <ref>`
+   (mirrored right wheels must be wound like the left, else the tyre shows its inside in game); `split_shared_ids.py`
+   (the exporter cuts names at the dot: a left wheel `<right ID>.001` IS the right Model, so the game shows the RIGHT mesh and
+   UVs there; a left tyre whose local mesh differs - e.g. mirrored, with its own lettering - needs its own ID); `make_plate.py --reference <ref>`
    (stock plate of the vanilla car, snapped to the body, lit with the headlights; `--no-plate` for race cars).
 9. **Textures, UVs and shading:** `prepare_textures.py`; `fix_uv_layers.py` (exactly UVMap/UV2Map/UV3Map/UV6Map - any other layer
    name zeroes the UVs in game); `transfer_normals.py <Car>_aligned.blend` (refuses if not lined up).
@@ -100,7 +102,9 @@ After any later ID pass by hand: `post_id_fix.py --reference <ref>` before expor
 - **Lights:** R = brake, G = headlight/running (tail lamps: G with a red glow), B = reverse. **Tail and brake are separate** (tail G,
   brake/third brake R) unless one element does both (RG). Lamp roles come from `classify_lamps.py` + its renders, not guesses.
 - **Lamps keep their texture**: the source lamp atlas with the source UVs (never collapsed to one spot = "texture gone"); tail/brake
-  lamps red-tinted; headlights white or the user's tint.
+  lamps red-tinted; headlights neutral white (1,1,1 on G) unless the real car or the user says otherwise - never a warm/yellow
+  tint by default. Inner bulb covers / a second glass layer behind the lens get clear headlight glass (C9_71_A5_43), checked
+  separately from the outer lens: a right light colour still looks dark through two tinted layers.
 - **Never NULL BLACK.** A pure-black colour (a black library lightmap in the diffuse slot, a 0,0,0 solid) renders as a flat hole
   in game. Black trim = dark grey (`apply_preset.py` lifts it to the black floor, linear 0.018; the audit fails on null black).
 - **Lamp faces that are not a working lamp** (unused bars, inner blanks) go to the unlit housing material, never onto the tail

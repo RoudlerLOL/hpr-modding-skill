@@ -416,5 +416,10 @@ for m in used:
 for _r, _l in H.wheel_winding_mismatches():
     FAIL('%s: right wheel mesh wound opposite to its left twin %s -> shows its INSIDE in game: fix_wheel_winding.py' % (_r.name, _l.name))
 
+# ---------------------------------------------------------------- '.001' twins the exporter would merge (left tyre mapping lost)
+for _k, _d, _t in H.shared_id_conflicts():
+    (FAIL if _t else WARN)('%s exports as %s (name cut at the dot) but its local mesh/UVs differ -> the game shows the mesh and mapping of %s there%s' % (
+        _d.name, _k.name.split('.')[0], _k.name, ': split_shared_ids.py (tyre lettering)' if _t else ' (fine if it looks symmetric; else split_shared_ids.py)'))
+
 print('AUDIT %s: %d fail, %d warn' % ('PASS' if not fails else 'FAIL', len(fails), len(warns)))
 sys.exit(1 if fails else 0)
