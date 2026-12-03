@@ -212,6 +212,7 @@ def hpr_normal_image(folder, src=None, colour=None, strength=2.0):
     a = np.empty(w * h * 4, dtype=np.float32); im.pixels.foreach_get(a); a = a.reshape(h, w, 4)
     if src is not None:
         nx, ny = a[..., 0] * 2 - 1, a[..., 1] * 2 - 1
+        if a[..., :3].max() < 0.02: nx = ny = np.zeros((h, w), np.float32)   # all-black source = invalid -> flat normal
     else:
         g = a[..., :3].mean(-1)
         nx = -(np.roll(g, -1, 1) - np.roll(g, 1, 1)) * strength; ny = -(np.roll(g, -1, 0) - np.roll(g, 1, 0)) * strength

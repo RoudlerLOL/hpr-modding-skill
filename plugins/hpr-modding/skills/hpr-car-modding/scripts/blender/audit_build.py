@@ -412,6 +412,21 @@ for m in used:
     if a is not None and b is not None and a.image is not None and a.image == b.image and not a.image.get('is_shared_asset'):
         FAIL('%s: blur normal is the SAME image as the normal (%s) -> give the blur its own copy (make_tyre_blur.py)' % (m.name, a.image.name))
 
+# ---------------------------------------------------------------- invalid all-zero normal maps (GTE tyres: converted normal was 0,0,0)
+_seen = set()
+for m in bpy.data.materials:
+    if not m.node_tree: continue
+    for n in m.node_tree.nodes:
+        im = getattr(n, 'image', None)
+        if im is None or 'Normal' not in n.name or im.name in _seen or im.get('is_shared_asset') or not im.has_data and not im.filepath: continue
+        _seen.add(im.name)
+        try:
+            import numpy as _np
+            px = _np.empty(len(im.pixels), _np.float32); im.pixels.foreach_get(px); px = px.reshape(-1, 4)[:, :3]
+            if px.size and px.max() < 0.02:
+                FAIL('%s: normal map %s is all (0,0,0) - invalid; use the shared neutral normal E7_A5_A4_93' % (m.name, im.name))
+        except Exception: pass
+
 # ---------------------------------------------------------------- mirrored right wheels must have the left wheels' winding
 for _r, _l in H.wheel_winding_mismatches():
     FAIL('%s: right wheel mesh wound opposite to its left twin %s -> shows its INSIDE in game: fix_wheel_winding.py' % (_r.name, _l.name))

@@ -105,6 +105,11 @@ After any later ID pass by hand: `post_id_fix.py --reference <ref>` before expor
   lamps red-tinted; headlights neutral white (1,1,1 on G) unless the real car or the user says otherwise - never a warm/yellow
   tint by default. Inner bulb covers / a second glass layer behind the lens get clear headlight glass (C9_71_A5_43), checked
   separately from the outer lens: a right light colour still looks dark through two tinted layers.
+- **Tyre tread:** tread faces must sample plain unprinted rubber (a padded atlas region matched to the sidewall rubber), on a
+  tread-only material with zero specular; smooth the rubber seam normals (keep sidewall normals/UVs). A converted normal map that
+  is all (0,0,0) is invalid - use the shared neutral normal E7_A5_A4_93 (the audit fails on it).
+- **Effects transfer:** to copy effects from an exported bundle, read only its GraphicsSpec and rebuild just the Effects
+  collection (IDs, transforms, sensor links) - no full vehicle import; check group/placement counts match.
 - **Never NULL BLACK.** A pure-black colour (a black library lightmap in the diffuse slot, a 0,0,0 solid) renders as a flat hole
   in game. Black trim = dark grey (`apply_preset.py` lifts it to the black floor, linear 0.018; the audit fails on null black).
 - **Lamp faces that are not a working lamp** (unused bars, inner blanks) go to the unlit housing material, never onto the tail
