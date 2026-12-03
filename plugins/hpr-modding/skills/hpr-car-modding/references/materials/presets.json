@@ -16,9 +16,9 @@
   "notes": "Livery_Wrap on the slot's own paint. Never a ColourOverride shader for liveries."
  },
  "carbon": {
-  "source": "koenigsegg_one1",
-  "material": "6D_04_5A_84",
-  "notes": "EXTERIOR carbon fibre (One:1 body carbon; same values as the Chiron's D4_6F_87_71): PaintGloss_Textured_LightmappedLights_ColourOverride_Livery, materialDiffuse 0.017, reflection [0.04,0.8,17], specular [0.1,0.1,170]. The car's own carbon texture; Mapping tiling baked into the UVs. Never the interior Phong."
+  "source": "huracan_performante",
+  "material": "2E_67_C6_16",
+  "notes": "EXTERIOR carbon fibre = the Huracan Performante's carbon (ColourOverride_Livery, materialDiffuse 0.017; the One:1's 6D_04 is the same shader). The car's OWN carbon texture, never the Huracan's."
  },
  "trim_1bit": {
   "source": "huracan_performante",
@@ -26,14 +26,14 @@
   "notes": "Generic trim and 1-bit cut-out decals (grilles, mesh, stickers)."
  },
  "matte_black_trim": {
-  "source": "chiron_super_sport",
-  "material": "A4_84_14_99",
-  "notes": "Huracan 57_3B_10_C4 with reflection 0.02 and specular 0 (already applied)."
+  "source": "huracan_performante",
+  "material": "57_3B_10_C4",
+  "notes": "Untextured black plastic = the Huracan's matte black (Opaque_Emissive_Reflective_AO)."
  },
  "textured_trim": {
   "source": "huracan_performante",
   "material": "C1_94_F0_EF",
-  "notes": "EXTERIOR plastic / trim with its own texture atlas (Huracan exterior trim; same values as the One:1's 0F_48_70_07): ColourOverride_Livery, materialDiffuse 0.017, reflection [0.04,0.8,7], specular [1.5,1,70]. Never the interior Phong."
+  "notes": "EXTERIOR plastic/trim with its own atlas = the Huracan's exterior trim. The car's own texture."
  },
  "interior": {
   "source": "huracan_performante",
@@ -45,9 +45,9 @@
   "material": "8F_19_C9_F4"
  },
  "windscreen": {
-  "source": "chiron_super_sport",
-  "material": "18_70_5E_10",
-  "notes": "ALL cabin glass: windscreen, side, rear and front windows share this ONE material. Dark: mGlassControls [0.05,1,3,0.25], tinted mGlassColour (Huracan 36_73_19_B3)."
+  "source": "huracan_performante",
+  "material": "36_73_19_B3",
+  "notes": "ALL cabin glass (windscreen, side, rear, front windows) = ONE material: the Huracan's windscreen."
  },
  "side_windows": {
   "source": "huracan_performante",
@@ -129,9 +129,9 @@
   "material": "49_7A_69_73"
  },
  "badge": {
-  "source": "chiron_super_sport",
-  "material": "D7_F3_3C_AA",
-  "notes": "Greyscale badge shader, alpha = brightness."
+  "source": "huracan_performante",
+  "material": "A0_11_A9_F0",
+  "notes": "Badges = the Huracan's badge (Greyscale reflective), alpha cut-out of the car's own badge texture."
  },
  "plate": {
   "source": "huracan_performante",
@@ -139,9 +139,9 @@
   "notes": "Own 0.30 x 0.15 quad on game plate texture 10_C3_82_CD, 16x16 G gradient lightmap."
  },
  "rim": {
-  "source": "chiron_super_sport",
-  "material": "34_58_EF_23",
-  "notes": "Wheel_Opaque. Huracan alternative 2D_97_F1_AA."
+  "source": "huracan_performante",
+  "material": "2D_97_F1_AA",
+  "notes": "Rims = the Huracan's rim (Wheel_Opaque, library SpecularAndAO)."
  },
  "brake_disc": {
   "source": "chiron_super_sport",
@@ -167,5 +167,10 @@
   "source": "huracan_performante",
   "material": "E9_DC_73_D4",
   "notes": "Vehicle_Tyre, LightMultipliers [0.8,0.4,0,0]. Chiron alternative 9A_C1_2B_51."
+ },
+ "engine_bay": {
+  "source": "huracan_performante",
+  "material": "3B_72_DF_C1",
+  "notes": "Engine bay parts (under the engine cover, behind the cabin) = the Huracan's engine bay material. The car's own texture."
  }
 }

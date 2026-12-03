@@ -30,7 +30,7 @@ SUGGEST = [('windscreen', r'windscreen|windshield|front_?glass'),
            ('lit_lamp', W + r'(light|lights|lamp|led|drl|head|headlight)' + E + r'|light|lamp'),
            ('tyre', r'tyre|tire|rubber'), ('brake_disc', r'disc|disk|rotor'), ('caliper', r'cal+iper'), ('rim', r'rim|wheel'),
            ('plate', r'licen[cs]e|' + W + r'plate'), ('badge', r'badge|logo|emblem|wordmark|lettering'), ('carbon', r'carbon'),
-           ('interior', r'interior|seat|cabin|dash|belt|steering|upholster|leather|alcantara|headliner|carpet'), ('underside', r'under|chassis|engine|exhaust'),
+           ('interior', r'interior|seat|cabin|dash|belt|steering|upholster|leather|alcantara|headliner|carpet'), ('engine_bay', r'engine|motor|intake|manifold'), ('underside', r'under|chassis|exhaust'),
            ('trim_1bit', r'grille|grill|mesh|vent'), ('paint', r'paint'), ('textured_trim', r'base|coloured|colored|textured|trim')]
 
 def library_role(role):

@@ -74,6 +74,11 @@ After any later ID pass by hand: `post_id_fix.py --reference <ref>` before expor
   plastic/trim with its own atlas = `textured_trim` (the Huracan Performante's exterior trim values), plain black plastic =
   `matte_black_trim` / `trim_1bit`. `interior` (Phong) is for the CABIN ONLY - never carbon or body plastic (the audit fails it).
   Lamp housings, rings, reflectors and grille cells inside lamps are `unlit_lamp` (never glow, lights on or off).
+- **Never copy a reference car's texture** (Huracan, One:1, Chiron carbon/trim/atlas images) onto the new car - the audit fails on
+  every one (`references/materials/reference_textures.json`). Each part keeps ITS OWN texture; only values and node names are copied.
+- **Every role = the Huracan Performante material that covers that part on the Huracan** (paint DC_3C, carbon 2E_67, exterior trim
+  C1_94, engine bay 3B_72, matte black 57_3B, grille 15_9F, interior DB_B5 (cabin only), underside 8F_19, badge A0_11, mirror 49_7A,
+  cabin glass 36_73, lamp glass C9_71, rim 2D_97). Only tuned lamp/disc/caliper roles still come from the Chiron.
 - **Only reference VALUES and node names, never another car's textures.** Every material comes from `apply_preset.py` (Huracan Performante /
   One:1 / Chiron library) or the stock car. Allowed library maps: generic AO/scratch/crumple/black lightmap/flat normal/disc spec; plate texture on the plate only.
 - **A normal map is never a colour texture.** RGB normal maps don't go in HPR normal slots (X in alpha, Y in green) - leave them empty.

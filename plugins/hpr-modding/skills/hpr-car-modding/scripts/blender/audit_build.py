@@ -361,9 +361,17 @@ if REF:
             if not same: FAIL('part %s layout %s differs from stock %s (keep the slot count, the 255 holes and the LOD distances)' % (e['object_index'], lay, (st_ri, st_lod)))
     OK('layout/count checks done')
 
+# ---------------------------------------------------------------- never another car's own textures (only VALUES are shared)
+import json as _json
+_forb = set(_json.load(open(os.path.join(H.SKILL, 'references', 'materials', 'reference_textures.json'), encoding='utf-8'))['ids'])
+for m in used:
+    for n in (m.node_tree.nodes if m.node_tree else []):
+        if n.type == 'TEX_IMAGE' and n.image is not None and n.image.name.split('.')[0] in _forb:
+            FAIL('%s: %s uses %s - a texture of a REFERENCE car (Huracan/Chiron/One:1). Only their values are shared: put the own texture of the car back (apply_preset.py keeps it)' % (m.name, n.name, n.image.name))
+
 # ---------------------------------------------------------------- no skill bookkeeping in the mod; values = the library's, never invented
 if H.RAW_TAGGED:
-    FAIL('%d materials carry hpr_* custom properties in the .blend (%s...) - skill bookkeeping, not part of the mod: run tidy_materials.py (moves them to work\hpr_tags.json)' % (len(H.RAW_TAGGED), ', '.join(H.RAW_TAGGED[:4])))
+    FAIL('%d materials carry hpr_* custom properties in the .blend (%s...) - skill bookkeeping, not part of the mod: run tidy_materials.py (moves them to the work folder, hpr_tags.json)' % (len(H.RAW_TAGGED), ', '.join(H.RAW_TAGGED[:4])))
 _SKIP = {'is_shared_asset', 'SamplerStateIds', 'LightmappedLightsRedChannelColour', 'LightmappedLightsGreenChannelColour', 'LightmappedLightsBlueChannelColour'} | set(H.TAG_KEYS)
 with bpy.data.libraries.load(H.MATLIB, link=False) as (_df, _dt):
     _dt.materials = [n for n in _df.materials if n.startswith('HPR_')]
