@@ -26,6 +26,7 @@ Setup check: `python -I scripts/check_setup.py`.
 | `scripts/blender/find_exhaust.py -- --reference <ref> --assign --save` | Exhaust tips (at the exhaust effects) onto the stock car's exhaust values |
 | `scripts/bundle/performance.py show <MS.BIN>` / `set <MS.BIN> <out> [--power-to-weight N S\|--torque-scale x] [--redline] [--top] [--handling-from]` | Acceleration, redline, top speed (engine + aero + gearbox cap), handling copy |
 | `scripts/blender/tidy_materials.py -- --save` | Drops unused slots, merges identical materials (material count) |
+| `scripts/blender/render_check.py -- <prefix> [--close]` | EEVEE check renders (4 sides; --close: rear/front lamps, side glass + badges, plate). Render the source too and compare |
 | `scripts/blender/audit_build.py -- --reference <ref>` | **The gate**: AUDIT PASS or FAIL lines naming the fix |
 | `scripts/blender/finish_and_export.py -- --reference <ref>` | Audit -> Criterion ID pass -> post-ID fixes -> audit -> export (background) |
 | `scripts/blender/post_id_fix.py -- --reference <ref> --save` | After a manual ID pass: reversed library names, steering bone, driver |

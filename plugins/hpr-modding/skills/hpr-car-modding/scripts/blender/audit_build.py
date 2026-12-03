@@ -111,6 +111,7 @@ for o in H.collection_meshes(H.sub('_Graphics')):
         if len(sel) < 20: continue
         idx = _np2.concatenate([_np2.arange(ls[k], ls[k] + lt[k]) for k in sel[:4000]])
         span = (a[idx].max(0) - a[idx].min(0)).max()
+        if span < 0.06 and m.get('hpr_uvs_from_source'): OK('%s on %s: UVs in a small area (%.3f) but they ARE the UVs of the source model (restore_uvs.py)' % (m.name, o.name, span)); continue
         if span < 0.06: FAIL('%s on %s: %d faces with their UVs collapsed into %.3f of the texture -> the texture shows as one flat colour (restore_uvs.py <source>)' % (m.name, o.name, len(sel), span))
 
 # ---------------------------------------------------------------- nothing glows unless it is a lamp; no palette-tinted shaders
@@ -144,11 +145,21 @@ for m in plate_mats:
     st = H.image_stats(lm.image) if lm is not None and lm.image is not None else None
     (OK if st and st[1] > 0.05 else FAIL)('plate %s: lightmap %s%s' % (m.name, (lm.image.name if lm is not None and lm.image else 'NONE'), '' if st and st[1] > 0.05 else ' -> the plate will NOT light up with the headlights (needs green: make_plate.py)'))
 
+# ---------------------------------------------------------------- no NULL BLACK colour textures (pure 0 = a flat hole in game)
+for m in used:
+    if not m.node_tree or 'Glass' in str(m.get('shader_type', '')): continue
+    d = m.node_tree.nodes.get('DiffuseTextureSampler'); im = d.image if d is not None else None
+    if im is None: continue
+    st = H.image_stats(im)
+    if st and H.luminance(st[:3]) < 0.004:
+        FAIL('%s: colour texture %s is NULL BLACK (mean %.4f) -> renders as a flat black hole in game: apply_preset.py <role> %s (lifts it to the black floor)' % (m.name, im.name, H.luminance(st[:3]), m.name))
+
 # ---------------------------------------------------------------- badges / decals must be cut-outs, not squares
 for m in used:
     if not (m.get('hpr_preset') in ('badge', 'wheel_decal') or m.get('hpr_cutout')) or not m.node_tree: continue   # grilles on trim_1bit may be solid
     d = m.node_tree.nodes.get('DiffuseTextureSampler'); im = d.image if d is not None else None
     if im is None or im.get('is_shared_asset'): continue
+    if m.get('hpr_badge_solid'): OK('%s: solid badge plate (its lettering is in the texture/normal, a cut-out would delete it - make_badges.py)' % m.name); continue
     st = H.image_stats(im)
     import numpy as _n
     a = _n.empty(im.size[0] * im.size[1] * 4, dtype=_n.float32); im.pixels.foreach_get(a); clear = (a[3::4] < 0.5).mean()

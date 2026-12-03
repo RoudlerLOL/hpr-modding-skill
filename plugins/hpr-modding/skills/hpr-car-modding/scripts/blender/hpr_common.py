@@ -432,3 +432,40 @@ def cutout_image(im, folder, threshold=0.08):
     new = bpy.data.images.new(new_hex_id(), w, h, alpha=True); new.pixels.foreach_set(out.astype(np.float32).ravel()); new['is_shared_asset'] = False
     save_png(new, folder)
     return new, float((alpha < 0.5).mean())
+
+
+def effective_colour(mat):
+    """The colour a material actually shows now (linear RGB): its colour texture's mean (ANY texture, library ones included,
+    e.g. a black library texture used as matte black), else its HPR materialDiffuse, else the source colour x vertex colour."""
+    if mat is None or not mat.node_tree: return (0.5, 0.5, 0.5)
+    d = mat.node_tree.nodes.get('DiffuseTextureSampler')
+    im = d.image if d is not None and d.type == 'TEX_IMAGE' else None
+    if im is None:
+        b = next((x for x in mat.node_tree.nodes if x.type == 'BSDF_PRINCIPLED'), None)
+        if b is not None and b.inputs['Base Color'].is_linked:
+            def up(s, k=0):
+                if k > 6 or not s.is_linked: return None
+                n = s.links[0].from_node
+                if n.type == 'TEX_IMAGE': return n.image
+                for i in n.inputs:
+                    if i.name in ('Fac', 'Factor', 'Normal'): continue
+                    r = up(i, k + 1)
+                    if r: return r
+            im = up(b.inputs['Base Color'])
+    st = image_stats(im) if im is not None else None
+    if st: return tuple(st[:3])
+    if mat.get('materialDiffuse') is not None: return tuple(list(mat['materialDiffuse'])[:3])
+    vc = vertex_colour_mean(mat); bc = base_colour(mat)[:3]
+    return tuple(a * b for a, b in zip(bc, vc)) if vc else tuple(bc)
+
+
+def luminance(c): return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+
+BLACK_FLOOR = 0.018   # linear luminance (~sRGB 35): darkest colour a part may have. Pure 0 renders as a flat "NULL BLACK" hole in game
+def no_null_black(c):
+    """Lift a near-zero colour to the black floor (hue kept): gloss-black trim still has to shade and reflect."""
+    l = luminance(c[:3])
+    if l >= BLACK_FLOOR: return tuple(c[:3])
+    if l < 1e-4: return (BLACK_FLOOR, BLACK_FLOOR, BLACK_FLOOR * 1.08)
+    k = BLACK_FLOOR / l; return tuple(min(1.0, x * k) for x in c[:3])

@@ -18,7 +18,7 @@ TH = float(flags['--threshold']) if isinstance(flags.get('--threshold'), str) el
 RX = re.compile(r'badge|logo|emblem|letter|wordmark|decal|script|crest', re.I)
 used = {s.material for o in (H.collection_meshes(H.veh_collection()) or [o for o in bpy.data.objects if o.type == 'MESH']) for s in o.material_slots if s.material}
 mats = [bpy.data.materials[n] for n in pos] if pos else sorted([m for m in used if RX.search(m.name) and not m.get('hpr_preset')], key=lambda m: m.name)
-tdir = H.texture_dir(flags); done = 0
+tdir = H.texture_dir(flags); done = kept_solid = 0
 
 def pixels(im):
     a = np.empty(im.size[0] * im.size[1] * 4, dtype=np.float32); im.pixels.foreach_get(a); return a.reshape(im.size[1], im.size[0], 4)
@@ -35,6 +35,7 @@ def alpha_source(m):
 
 for m in mats:
     if not m.node_tree: continue
+    mname = m.name   # apply_preset replaces the material object (same name): keep the name, not the reference
     col = H.base_image(m)
     if col is None: print('ERR %s: no badge texture found' % m.name); continue
     if H.is_normal_map(col, m): print('GUARD %s: %s is a normal map, not the badge texture' % (m.name, col.name)); continue
@@ -42,16 +43,38 @@ for m in mats:
     src = alpha_source(m); how = ''
     if src:
         ai, ch = src; a = pixels(ai) if (ai.size[0], ai.size[1]) == (w, h) else None
-        if a is not None: alpha = a[..., 3] if ch == 3 else (a[..., :3].mean(-1) if ch < 0 else a[..., ch]); how = 'alpha link %s' % ai.name
+        if a is not None:
+            cand = a[..., 3] if ch == 3 else (a[..., :3].mean(-1) if ch < 0 else a[..., ch])
+            if (cand < 0.5).mean() > 0.05: alpha = cand; how = 'alpha link %s' % ai.name   # an all-opaque alpha link says nothing
     if not how and (c[..., 3] < 0.5).mean() > 0.05:
         alpha = c[..., 3]; how = 'texture alpha'
     if not how:
         lum = c[..., :3].max(-1); bg = np.median(np.concatenate([lum[0], lum[-1], lum[:, 0], lum[:, -1]]))
         alpha = np.clip((np.abs(lum - bg) - TH) / max(1e-3, 0.25 - TH), 0, 1); how = 'brightness vs background %.2f' % bg
+    # what the badge's OWN faces would keep: if the cut-out clears almost all of them, the badge is a shaped plate with its
+    # lettering dark-on-dark / in the normal map (e.g. a side 'Z06' plate) - cutting it out DELETES the badge. Keep it solid.
+    uvs = []
+    for o in bpy.data.objects:
+        if o.type != 'MESH' or not o.data.uv_layers.get('UVMap'): continue
+        si = {i for i, s in enumerate(o.material_slots) if s.material == m}
+        if not si: continue
+        uvl = o.data.uv_layers['UVMap']
+        for p in o.data.polygons:
+            if p.material_index in si: uvs += [uvl.data[li].uv[:] for li in p.loop_indices] + [tuple(sum(uvl.data[li].uv[k] for li in p.loop_indices) / p.loop_total for k in (0, 1))]
+    if uvs:
+        uv = np.array(uvs); px = np.clip((uv[:, 0] % 1) * w, 0, w - 1).astype(int); py = np.clip((uv[:, 1] % 1) * h, 0, h - 1).astype(int)
+        kept = (alpha[py, px] > 0.5).mean()
+        if kept < 0.2 and how.startswith('brightness'):
+            m['hpr_badge_solid'] = 1; kept_solid += 1
+            print('KEEP %s: a cut-out would clear %.0f%% of the own faces of the badge (lettering is dark-on-dark / in the normal map) -> kept SOLID, tagged hpr_badge_solid' % (m.name, (1 - kept) * 100))
+            continue
     out = c.copy(); out[..., 3] = alpha
     opaque = alpha > 0.5
     sat = np.array([colorsys.rgb_to_hsv(*px[:3])[1] for px in c[opaque][:: max(1, opaque.sum() // 2000)]]) if opaque.any() else np.array([0])
-    role = 'trim_1bit' if sat.mean() > 0.25 else 'badge'
+    vis = c[opaque][:: max(1, opaque.sum() // 4000)] if opaque.any() else c[:1]
+    hsv = np.array([colorsys.rgb_to_hsv(*px[:3]) for px in vis])
+    coloured = ((hsv[:, 1] > 0.4) & (hsv[:, 2] > 0.15)).mean()   # gold/red/blue logo parts: > 5 % clearly coloured pixels = keep colour
+    role = 'trim_1bit' if coloured > 0.05 or sat.mean() > 0.25 else 'badge'
     im = bpy.data.images.new(H.new_hex_id(), w, h, alpha=True); im.pixels.foreach_set(out.astype(np.float32).ravel()); im['is_shared_asset'] = False
     H.save_png(im, tdir)
     # wire the cut-out as the material's colour so apply_preset keeps it
@@ -63,9 +86,9 @@ for m in mats:
     clear = (alpha < 0.5).mean() * 100
     print('BADGE %s: cut-out %s (%s), %.0f%% transparent, %s -> %s preset' % (m.name, im.name, how, clear, 'coloured' if role == 'trim_1bit' else 'greyscale', role))
     if clear < 5: print('WARN %s: only %.0f%% transparent - check the badge in a render (it may still look like a plate)' % (m.name, clear))
-    sys.argv = sys.argv[:sys.argv.index('--') + 1] + [role, m.name]
+    sys.argv = sys.argv[:sys.argv.index('--') + 1] + [role, mname]
     runpy.run_path(os.path.join(H.HERE, 'apply_preset.py'), run_name='__main__')
-    bpy.data.materials[m.name if m.name in bpy.data.materials else next(x.name for x in bpy.data.materials if x.get('hpr_preset') == role and not x.get('hpr_cutout'))]['hpr_cutout'] = True
+    if mname in bpy.data.materials: bpy.data.materials[mname]['hpr_cutout'] = True
     done += 1
 print('BADGE done: %d' % done)
-if done: H.save(flags)
+if done or kept_solid: H.save(flags)

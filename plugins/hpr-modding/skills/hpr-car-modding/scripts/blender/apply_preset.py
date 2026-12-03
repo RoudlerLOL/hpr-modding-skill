@@ -52,6 +52,11 @@ def apply(target_name, role, channel=None, tint=None):
     nb = H.bake_mapping_into_uvs(old)   # tiling/offset of a Mapping node (e.g. carbon weave) baked into UVMap: else warped in game
     if nb: print('NOTE %s: Mapping-node tiling baked into the UVs of %d faces' % (target_name, nb))
     src_img = H.base_image(old); src_col = H.base_colour(old); src_nrm = H.source_normal_image(old)
+    was = H.effective_colour(old)   # what the part looks like NOW: the new material must keep this colour
+    if role not in ('taillight_red', 'glass', 'windscreen', 'side_windows', 'red_tail_glass', 'headlight_glass'):
+        lifted = H.no_null_black(was)   # pure black = NULL BLACK in game (flat hole, no shading): lift to the black floor
+        if lifted != tuple(was): print('NOTE %s: colour %s is null black -> lifted to %s' % (target_name, tuple(round(x, 3) for x in was), tuple(round(x, 3) for x in lifted)))
+        was = lifted
     if src_img is not None and H.is_normal_map(src_img, old):
         print('GUARD %s: %s is a NORMAL MAP, never used as colour; using the material colour instead' % (target_name, src_img.name))
         src_img = None
@@ -64,10 +69,12 @@ def apply(target_name, role, channel=None, tint=None):
     d = nodes.get('DiffuseTextureSampler')
     if d is not None and role not in KEEP_LIB_DIFFUSE:
         if src_img is not None: d.image = src_img
-        else:
-            vc = H.vertex_colour_mean(old)
-            col = tuple(a * b for a, b in zip(src_col[:3], vc)) + (1,) if vc else src_col
-            d.image = H.solid_image(col, tdir); print('NOTE %s: no colour texture, made a solid %s from its colour%s' % (target_name, d.image.name, ' x vertex colour' if vc else ''))
+        else:   # no texture of its own: keep the colour it HAD (a black library texture = matte black), never the white preview colour
+            d.image = H.solid_image((*was, 1), tdir); print('NOTE %s: no colour texture, made a solid %s of its current colour %s' % (target_name, d.image.name, tuple(round(x, 3) for x in was)))
+        now = H.image_stats(d.image)
+        if now and abs(H.luminance(now[:3]) - H.luminance(was)) > 0.35 and role not in ('taillight_red', 'badge', 'wheel_decal'):
+            print('GUARD %s: colour would jump %s -> %s (e.g. black trim turning white): kept the current colour' % (target_name, tuple(round(x, 2) for x in was), tuple(round(x, 2) for x in now[:3])))
+            d.image = H.solid_image((*was, 1), tdir)
     for slot in H.AO_SLOTS:   # AO must never be black (a black AO renders the whole part black in game)
         ao = nodes.get(slot)
         if ao is not None and (ao.image is None or H.is_black_texture(ao.image)):

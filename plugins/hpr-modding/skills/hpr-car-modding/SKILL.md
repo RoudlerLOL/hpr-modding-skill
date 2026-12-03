@@ -16,6 +16,13 @@ each FAIL names the script that fixes it. Open a `references/` file only when a 
 2. **The car's folder is `%USERPROFILE%\Downloads\<Car> project\`, even when your environment has its own workspace**
    (Codex: not `Documents\Codex\...`; Claude: not a scratch folder). Every file of the car lives there.
 
+3. **LOOK before you say "fixed".** The audit checks rules, not looks. After every material step run `render_check.py`, open the
+   renders and compare them with the previous ones: black trim black, glass dark, lamps right, nothing white or missing that
+   wasn't before. A file check ("textures exist and are wired") is NOT a visual check. Never report a fix you have not seen.
+   Use `render_check.py <prefix> --close` (adds rear lamps, front lamps, side glass + badges, and the plate close-up) and render the
+   SOURCE model the same way: every badge, lamp detail and window the source shows must still be there. Fix only what is wrong;
+   never re-run a whole step on a build that already looks right (re-presetting everything is how trims turned white).
+
 ## Where things go
 - **Every car gets its own folder in the user's Downloads: `%USERPROFILE%\Downloads\<Car> project\`.** Never anywhere else.
   Inside: `<Car>_as_sent.blend` (copy of the source, never edited), `<Car>_aligned.blend`, `reference_<slot>\`, `<Car>_<slot>_build.blend`,
@@ -50,7 +57,7 @@ Blender = `& "<blender.exe>" -b <file> --python scripts/blender/<script>.py -- <
 9. **Textures and shading:** `prepare_textures.py`; `transfer_normals.py <Car>_aligned.blend` (refuses if not lined up).
 10. **Skin and seat:** `skin_build.py [--steer <names> | --steer-box ...] --render renders\chk` (look at it) then `place_driver.py --reference <ref>`.
 11. **Effects** as the user asked: `effects_tool.py list`, then `hide|delete|duplicate --id/--kind` (boost: pick its id from list).
-12. `tidy_materials.py`, then **`audit_build.py --reference <ref>`** until `AUDIT PASS`.
+12. `tidy_materials.py`, then **`audit_build.py --reference <ref>`** until `AUDIT PASS`, and **`render_check.py --close`** - look at every render.
 13. **`finish_and_export.py --reference <ref>`** in the background (6-7 min): audit -> Criterion ID pass -> post-ID fixes -> audit ->
     export to `export\`. Only when the user wants an export; otherwise save the .blend.
 14. **Performance** on the exported MS bundle: `python -I scripts/bundle/performance.py set <MS.BIN> release\ --power-to-weight
@@ -78,6 +85,12 @@ After any later ID pass by hand: `post_id_fix.py --reference <ref>` before expor
   brake/third brake R) unless one element does both (RG). Lamp roles come from `classify_lamps.py` + its renders, not guesses.
 - **Lamps keep their texture**: the source lamp atlas with the source UVs (never collapsed to one spot = "texture gone"); tail/brake
   lamps red-tinted; headlights white or the user's tint.
+- **Never NULL BLACK.** A pure-black colour (a black library lightmap in the diffuse slot, a 0,0,0 solid) renders as a flat hole
+  in game. Black trim = dark grey (`apply_preset.py` lifts it to the black floor, linear 0.018; the audit fails on null black).
+- **Lamp faces that are not a working lamp** (unused bars, inner blanks) go to the unlit housing material, never onto the tail
+  material (the red bleeds onto them). Housing/outline around tail lamps stays black.
+- **Badges are never deleted.** A badge that is a shaped plate with dark-on-dark lettering (e.g. a side "Z06") stays SOLID:
+  `make_badges.py` keeps it (KEEP line) instead of cutting it out to nothing; give it the source normal (the lettering is in it).
 - **Plate** = the WHOLE stock plate (all its faces, stock size), on the body (1-4 mm), lit (green lightmap). **Badges** are cut-outs
   (real alpha), never squares. **Exhaust tips** use the stock car's exhaust values (`find_exhaust.py`).
 - **Wheels:** stock tyres by default at the STOCK outer size (the car stands on the game's physics wheels: a bigger tyre sinks into the

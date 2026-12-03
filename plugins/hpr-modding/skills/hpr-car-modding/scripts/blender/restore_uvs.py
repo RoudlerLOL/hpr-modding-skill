@@ -67,7 +67,7 @@ for o in build:
             v = mw @ o.data.vertices[o.data.loops[li].vertex_index].co
             best = min(sverts, key=lambda t: (t[0] - v).length)
             uvl.data[li].uv = suv.data[best[1]].uv
-        done += 1
+        done += 1; m['hpr_uvs_from_source'] = 1   # the audit trusts source UVs even when they sit in a small atlas area
 print('UVR restored UVs on %d faces, %d faces had no source twin within 2 mm' % (done, miss))
 for o in dt.objects:
     if o is not None and o.users == 0: bpy.data.objects.remove(o)
