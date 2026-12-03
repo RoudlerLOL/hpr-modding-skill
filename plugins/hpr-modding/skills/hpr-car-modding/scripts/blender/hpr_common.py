@@ -361,11 +361,57 @@ def load_reference(path):
     return _REF_CACHE[path]
 
 
+# ---- the skill's own bookkeeping (which preset, lamp channel, ...) NEVER goes into the .blend: it lives in <car>\work\hpr_tags.json
+TAG_KEYS = ('hpr_preset', 'hpr_preset_source', 'hpr_lamp_channel', 'hpr_lamp_tint', 'hpr_cutout', 'hpr_badge_solid', 'hpr_uvs_from_source')
+RAW_TAGGED = []   # materials that had hpr_* custom properties IN the .blend when it was opened (the audit fails on them)
+
+def tags_path(blend=None):
+    blend = blend or bpy.data.filepath
+    return os.path.join(os.path.dirname(blend), 'work', 'hpr_tags.json') if blend else None
+
+def load_tags():
+    """Put the side-file tags back on the materials, in memory only (scripts read them like before)."""
+    import json
+    RAW_TAGGED[:] = [m.name for m in bpy.data.materials if any(k in m.keys() for k in TAG_KEYS)]
+    p = tags_path()
+    if not p or not os.path.exists(p): return
+    data = json.load(open(p, encoding='utf-8')).get('materials', {})
+    for m in bpy.data.materials:
+        for k, v in data.get(m.name, {}).items():
+            if k not in m.keys(): m[k] = v
+
+def strip_tags():
+    """Move every hpr_* tag off the materials into work\hpr_tags.json. Returns what was moved (to put back in memory)."""
+    import json
+    p = tags_path(); moved = {}
+    for m in bpy.data.materials:
+        t = {k: (m[k] if isinstance(m[k], (str, int, float)) else list(m[k])) for k in TAG_KEYS if k in m.keys()}
+        if t: moved[m.name] = t
+        for k in t: del m[k]
+    if p and moved:
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        old = json.load(open(p, encoding='utf-8')).get('materials', {}) if os.path.exists(p) else {}
+        old.update(moved); json.dump({'about': 'hpr-car-modding bookkeeping (preset per material). Not part of the mod.', 'materials': old}, open(p, 'w', encoding='utf-8'), indent=1)
+    return moved
+
+def save_clean(filepath=None, copy=False):
+    """Save the .blend without the skill's tags (they go to work\hpr_tags.json), then put them back in memory."""
+    moved = strip_tags()
+    try:
+        if filepath: bpy.ops.wm.save_as_mainfile(filepath=filepath, copy=copy)
+        else: bpy.ops.wm.save_mainfile()
+    finally:
+        for n, t in moved.items():
+            m = bpy.data.materials.get(n)
+            if m is not None:
+                for k, v in t.items(): m[k] = v
+
 def save(flags):
-    """Save the build without anything loaded from the reference that isn't used (orphans), so it never bloats the file."""
+    """Save the build without anything loaded from the reference that isn't used (orphans), so it never bloats the file,
+    and without the skill's own tags (work\hpr_tags.json holds them)."""
     if '--save' not in flags: return
     for _ in range(3): bpy.data.orphans_purge(do_local_ids=True, do_linked_ids=True, do_recursive=True)
-    bpy.ops.wm.save_mainfile(); print('SAVED', bpy.data.filepath)
+    save_clean(); print('SAVED', bpy.data.filepath)
 
 
 # ---------------------------------------------------------------- red tail / brake lamps
@@ -469,3 +515,6 @@ def no_null_black(c):
     if l >= BLACK_FLOOR: return tuple(c[:3])
     if l < 1e-4: return (BLACK_FLOOR, BLACK_FLOOR, BLACK_FLOOR * 1.08)
     k = BLACK_FLOOR / l; return tuple(min(1.0, x * k) for x in c[:3])
+
+
+load_tags()   # every script sees the tags; the .blend never holds them

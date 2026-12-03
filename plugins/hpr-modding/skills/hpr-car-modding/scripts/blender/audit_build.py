@@ -361,5 +361,28 @@ if REF:
             if not same: FAIL('part %s layout %s differs from stock %s (keep the slot count, the 255 holes and the LOD distances)' % (e['object_index'], lay, (st_ri, st_lod)))
     OK('layout/count checks done')
 
+# ---------------------------------------------------------------- no skill bookkeeping in the mod; values = the library's, never invented
+if H.RAW_TAGGED:
+    FAIL('%d materials carry hpr_* custom properties in the .blend (%s...) - skill bookkeeping, not part of the mod: run tidy_materials.py (moves them to work\hpr_tags.json)' % (len(H.RAW_TAGGED), ', '.join(H.RAW_TAGGED[:4])))
+_SKIP = {'is_shared_asset', 'SamplerStateIds', 'LightmappedLightsRedChannelColour', 'LightmappedLightsGreenChannelColour', 'LightmappedLightsBlueChannelColour'} | set(H.TAG_KEYS)
+with bpy.data.libraries.load(H.MATLIB, link=False) as (_df, _dt):
+    _dt.materials = [n for n in _df.materials if n.startswith('HPR_')]
+_lib = {m.name[4:]: m for m in _dt.materials if m is not None}
+for m in used:
+    role = m.get('hpr_preset'); L = _lib.get(role)
+    if L is None: continue
+    if m.get('shader_type') != L.get('shader_type'):
+        FAIL('%s: preset %s but shader %s (library: %s) -> apply_preset.py %s %s' % (m.name, role, m.get('shader_type'), L.get('shader_type'), role, m.name)); continue
+    bad = []
+    for k in L.keys():
+        if k in _SKIP or k.startswith('_'): continue
+        a, b = L[k], m.get(k)
+        try: same = b is not None and len(a) == len(b) and all(abs(x - y) < 1e-3 for x, y in zip(a, b))
+        except TypeError: same = a == b
+        if not same: bad.append('%s %s (library %s)' % (k, 'MISSING' if b is None else [round(x, 4) for x in b] if hasattr(b, '__len__') else b, [round(x, 4) for x in a] if hasattr(a, '__len__') else a))
+    if bad: FAIL('%s (%s): values differ from the %s library material: %s -> never hand-set values: apply_preset.py %s %s' % (m.name, role, L.get('hpr_preset_source', role), '; '.join(bad[:3]), role, m.name))
+for _m in _dt.materials:
+    if _m is not None: bpy.data.materials.remove(_m)
+
 print('AUDIT %s: %d fail, %d warn' % ('PASS' if not fails else 'FAIL', len(fails), len(warns)))
 sys.exit(1 if fails else 0)

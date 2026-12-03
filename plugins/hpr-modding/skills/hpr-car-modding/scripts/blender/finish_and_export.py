@@ -30,7 +30,7 @@ def audit(stage):
 
 audit('before ID pass')
 path = bpy.data.filepath; stem = os.path.splitext(path)[0]
-bpy.ops.wm.save_as_mainfile(filepath=stem + '_preID.blend', copy=True); print('FIN backup', stem + '_preID.blend')
+H.save_clean(stem + '_preID.blend', copy=True); print('FIN backup', stem + '_preID.blend')
 
 try:
     cmh = importlib.import_module('criterion_modding_helpers')
@@ -46,7 +46,7 @@ finally:
 audit('after ID pass')
 
 ids_path = stem + '_IDs.blend'
-bpy.ops.wm.save_as_mainfile(filepath=ids_path); print('FIN saved', ids_path)
+H.save_clean(ids_path); print('FIN saved', ids_path)
 out = flags['--out'] if isinstance(flags.get('--out'), str) else os.path.join(os.path.dirname(path), 'export')
 if os.path.exists(out):
     n = 1
