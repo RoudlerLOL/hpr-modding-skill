@@ -130,15 +130,97 @@ def base_image(mat):
         return n.image
     b = next((x for x in mat.node_tree.nodes if x.type == 'BSDF_PRINCIPLED'), None)
     if b is None: return None
+    SKIP_INPUTS = {'Fac', 'Factor', 'Normal', 'Height', 'Strength', 'Distance', 'Vector', 'Alpha'}
+    def ok(im):
+        return (im is not None and not im.get('is_shared_asset') and im.name.split('.')[0] not in BLACK_LIB
+                and not is_normal_map(im, mat))      # never a library texture, a black lightmap or a NORMAL MAP as colour
     def up(s, d=0):
-        if d > 5 or not s.is_linked: return None
+        if d > 6 or not s.is_linked: return None
         nd = s.links[0].from_node
-        if nd.type == 'TEX_IMAGE' and nd.image: return nd.image
-        for i in nd.inputs:
+        if nd.type == 'TEX_IMAGE':
+            return nd.image if ok(nd.image) else None
+        if nd.type in ('NORMAL_MAP', 'BUMP', 'VERTEX_COLOR', 'ATTRIBUTE'): return None
+        ins = [i for i in nd.inputs if i.name not in SKIP_INPUTS]   # mixes: the colour inputs only, never the mask (Fac)
+        for i in ins:
             r = up(i, d + 1)
             if r: return r
         return None
     return up(b.inputs['Base Color'])
+
+
+def source_normal_image(mat):
+    """The source material's own tangent normal map (wired into the Principled Normal), if any."""
+    if not mat or not mat.node_tree: return None
+    b = next((x for x in mat.node_tree.nodes if x.type == 'BSDF_PRINCIPLED'), None)
+    if b is None or not b.inputs['Normal'].is_linked: return None
+    n = b.inputs['Normal'].links[0].from_node
+    if n.type == 'NORMAL_MAP' and n.inputs['Color'].is_linked and n.inputs['Color'].links[0].from_node.type == 'TEX_IMAGE':
+        return n.inputs['Color'].links[0].from_node.image
+    return None
+
+
+def colour_mapping(mat):
+    """(uv layer name, Mapping node) feeding the material's colour image: tiling/offset that must be baked into the UVs."""
+    if not mat or not mat.node_tree: return None, None
+    im = base_image(mat)
+    for n in mat.node_tree.nodes:
+        if n.type == 'TEX_IMAGE' and n.image == im and n.inputs['Vector'].is_linked:
+            m = n.inputs['Vector'].links[0].from_node; uvname = None
+            if m.type == 'MAPPING':
+                src = m.inputs['Vector'].links[0].from_node if m.inputs['Vector'].is_linked else None
+                if src is not None and src.type == 'UVMAP': uvname = src.uv_map or None
+                return uvname, m
+            if m.type == 'UVMAP': return m.uv_map or None, None
+    return None, None
+
+
+def bake_mapping_into_uvs(mat):
+    """Apply the material's Mapping node (scale/rotation/offset) and UV-layer choice to UVMap of every face using it,
+    so the exporter (which ignores Mapping nodes) shows the same tiling. Returns faces changed."""
+    import math
+    if mat is None or mat.get('shader_type') or mat.get('hpr_preset'): return 0   # source materials only: never re-bake an HPR material
+    uvname, mp = colour_mapping(mat)
+    if mp is None and not uvname: return 0
+    S = mp.inputs['Scale'].default_value if mp else (1, 1, 1); L = mp.inputs['Location'].default_value if mp else (0, 0, 0)
+    rz = mp.inputs['Rotation'].default_value[2] if mp else 0.0
+    if mp is not None and mp.vector_type not in ('POINT', 'TEXTURE'): return 0
+    c, s = math.cos(rz), math.sin(rz); n = 0
+    for o in bpy.data.objects:
+        if o.type != 'MESH' or mat.name not in [x.material.name for x in o.material_slots if x.material]: continue
+        dst = o.data.uv_layers.get('UVMap'); src = o.data.uv_layers.get(uvname) if uvname else dst
+        if dst is None or src is None: continue
+        mi = [x.material.name if x.material else None for x in o.material_slots].index(mat.name)
+        for p in o.data.polygons:
+            if p.material_index != mi: continue
+            for li in p.loop_indices:
+                u, v = src.data[li].uv
+                if mp is not None:
+                    if mp.vector_type == 'POINT':
+                        u, v = u * S[0], v * S[1]; u, v = u * c - v * s, u * s + v * c; u, v = u + L[0], v + L[1]
+                    else:   # TEXTURE = inverse
+                        u, v = u - L[0], v - L[1]; u, v = u * c + v * s, -u * s + v * c; u, v = u / (S[0] or 1), v / (S[1] or 1)
+                dst.data[li].uv = (u, v)
+            n += 1
+    return n
+
+
+def hpr_normal_image(folder, src=None, colour=None, strength=2.0):
+    """HPR-format normal map (X in ALPHA, Y in GREEN, R = B = 0, like the game's flat normal E7_A5_A4_93):
+    converted from a tangent RGB normal map (src), or generated from a colour texture's brightness (colour)."""
+    import numpy as np
+    im = src or colour; w, h = im.size
+    a = np.empty(w * h * 4, dtype=np.float32); im.pixels.foreach_get(a); a = a.reshape(h, w, 4)
+    if src is not None:
+        nx, ny = a[..., 0] * 2 - 1, a[..., 1] * 2 - 1
+    else:
+        g = a[..., :3].mean(-1)
+        nx = -(np.roll(g, -1, 1) - np.roll(g, 1, 1)) * strength; ny = -(np.roll(g, -1, 0) - np.roll(g, 1, 0)) * strength
+        l = np.sqrt(nx * nx + ny * ny + 1); nx, ny = nx / l, ny / l
+    out = np.zeros_like(a); out[..., 1] = np.clip(ny * 0.5 + 0.5, 0, 1); out[..., 3] = np.clip(nx * 0.5 + 0.5, 0, 1)
+    new = bpy.data.images.new(new_hex_id(), w, h, alpha=True); new.pixels.foreach_set(out.ravel()); new['is_shared_asset'] = False
+    new.colorspace_settings.name = 'Non-Color'; save_png(new, folder)
+    return new
+
 
 
 def base_colour(mat):
@@ -297,14 +379,56 @@ def is_red_texture(im):
     return r > 0.08 and r > 2.0 * g and r > 2.0 * b
 
 
-def red_tint_image(im, folder):
+def hex_to_linear(h):
+    h = h.lstrip('#'); c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    return tuple(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c)
+
+
+def tint_image(im, folder, colour):
+    """Tinted copy of a lamp texture in any colour (linear RGB): brightness and detail kept. New hex-ID PNG."""
+    return red_tint_image(im, folder, colour)
+
+
+def vertex_colour_mean(mat):
+    """Average source vertex colour (not VColor1) over the faces using a material: CSR2 rips colour untextured parts this way."""
+    import numpy as np
+    acc, n = np.zeros(3), 0
+    for o in bpy.data.objects:
+        if o.type != 'MESH' or mat.name not in [s.name for s in o.material_slots if s.material]: continue
+        ca = next((a for a in o.data.color_attributes if a.name != 'VColor1'), None)
+        if ca is None: continue
+        mi = [s.material.name if s.material else None for s in o.material_slots].index(mat.name)
+        for p in o.data.polygons:
+            if p.material_index != mi: continue
+            idx = p.loop_indices if ca.domain == 'CORNER' else p.vertices
+            for i in list(idx)[:3]: acc += np.array(ca.data[i].color[:3]); n += 1
+    return tuple(acc / n) if n else None
+
+
+def red_tint_image(im, folder, colour=None):
     """Red copy of a (white/neutral) lamp texture: brightness and detail kept, colour = brake red. New hex-ID PNG."""
+    colour = colour or BRAKE_RED
     import numpy as np
     w, h = im.size
     a = np.empty(w * h * 4, dtype=np.float32); im.pixels.foreach_get(a); a = a.reshape(-1, 4)
     lum = np.clip(a[:, :3].max(1), 0.0, 1.0)
     lum = np.maximum(lum ** 0.8, 0.12)                       # keep the lamp pattern, never fully black
-    out = np.empty_like(a); out[:, 0] = lum * BRAKE_RED[0]; out[:, 1] = lum * BRAKE_RED[1]; out[:, 2] = lum * BRAKE_RED[2]; out[:, 3] = a[:, 3]
+    out = np.empty_like(a); out[:, 0] = lum * colour[0]; out[:, 1] = lum * colour[1]; out[:, 2] = lum * colour[2]; out[:, 3] = a[:, 3]
     red = bpy.data.images.new(new_hex_id(), w, h, alpha=True); red.pixels.foreach_set(out.ravel()); red['is_shared_asset'] = False
     save_png(red, folder)
     return red
+
+
+def cutout_image(im, folder, threshold=0.08):
+    """Copy of a badge/decal texture with real transparency: its own alpha if it has some, else alpha from brightness
+    against the background (the border colour). Returns (image, transparent share)."""
+    import numpy as np
+    w, h = im.size
+    a = np.empty(w * h * 4, dtype=np.float32); im.pixels.foreach_get(a); a = a.reshape(h, w, 4)
+    if (a[..., 3] < 0.5).mean() > 0.05: return im, float((a[..., 3] < 0.5).mean())
+    lum = a[..., :3].max(-1); bg = np.median(np.concatenate([lum[0], lum[-1], lum[:, 0], lum[:, -1]]))
+    alpha = np.clip((np.abs(lum - bg) - threshold) / max(1e-3, 0.25 - threshold), 0, 1)
+    out = a.copy(); out[..., 3] = alpha
+    new = bpy.data.images.new(new_hex_id(), w, h, alpha=True); new.pixels.foreach_set(out.astype(np.float32).ravel()); new['is_shared_asset'] = False
+    save_png(new, folder)
+    return new, float((alpha < 0.5).mean())

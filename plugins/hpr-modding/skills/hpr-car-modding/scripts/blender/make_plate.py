@@ -78,14 +78,18 @@ else:
     if isinstance(flags.get('--reference'), str):
         R = H.load_reference(flags['--reference'])
         cands = []
-        for ro in [o for o in R.objects if o.type == 'MESH' and not (o.parent and o.parent.get('placement'))]:
+        # the WHOLE stock rear plate (all its faces, every strip) from the full-detail body (LOD0) of the stock car
+        body_lod0 = [o for o in R.objects if o.type == 'MESH' and o.get('renderable_index', 0) == 0 and o.parent is not None
+                     and o.parent.get('object_index') is not None and not o.parent.get('placement')]
+        for ro in body_lod0:
             slots = [s.material for s in ro.material_slots]
-            pidx = {i for i, m in enumerate(slots) if m and m.node_tree and any(n.type == 'TEX_IMAGE' and n.image and n.image.name.startswith(H.PLATE_TEX) for n in m.node_tree.nodes)}
+            pidx = {i for i, m in enumerate(slots) if m and m.node_tree and any(n.type == 'TEX_IMAGE' and n.name == 'DiffuseTextureSampler' and n.image and n.image.name.startswith(H.PLATE_TEX) for n in m.node_tree.nodes)}
             if not pidx: continue
             rb = bmesh.new(); rb.from_mesh(ro.data); rb.transform(ro.matrix_world); rb.normal_update(); rb.faces.ensure_lookup_table()
-            for isl in H.islands(rb, [f for f in rb.faces if f.material_index in pidx]):
-                a = sum(f.calc_area() for f in isl); c = sum((f.calc_center_median() * f.calc_area() for f in isl), Vector()) / max(a, 1e-9)
-                if c.y > 0: cands.append((a, c, isl, rb, ro, slots[isl[0].material_index]))
+            faces = [f for f in rb.faces if f.material_index in pidx and f.calc_center_median().y > 0]
+            if faces:
+                a = sum(f.calc_area() for f in faces); c = sum((f.calc_center_median() * f.calc_area() for f in faces), Vector()) / max(a, 1e-9)
+                cands.append((a, c, faces, rb, ro, slots[faces[0].material_index]))
         if cands:
             stock = max(cands, key=lambda x: x[0])
         else:
@@ -102,7 +106,7 @@ else:
         r_r = Vector((0, 0, 1)).cross(n_r).normalized(); u_r = n_r.cross(r_r).normalized()
         pts = [v.co for f in isl for v in f.verts]
         w_st = max(p.dot(r_r) for p in pts) - min(p.dot(r_r) for p in pts)
-        k = min(1.0, W / w_st) if (rear or isinstance(flags.get('--at'), str)) and w_st > W * 1.1 else 1.0
+        k = 1.0   # literally the vanilla plate: never rescaled
         mat = bpy.data.materials.get(smat.name.split('.')[0]) or smat   # reuse the stock plate material if it's already here (no .001)
         if mat is not smat and smat.users == 0: bpy.data.materials.remove(smat)
         if mat.name not in [s.name for s in body.material_slots]: body.data.materials.append(mat)

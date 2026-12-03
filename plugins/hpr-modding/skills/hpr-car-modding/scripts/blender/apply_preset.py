@@ -3,7 +3,9 @@ Usage:
   blender -b <build.blend> --python apply_preset.py -- list
   blender -b <build.blend> --python apply_preset.py -- suggest                      (role guess per material, from names)
   blender -b <build.blend> --python apply_preset.py -- map <map.json> [--save]      ({"<material>": "<role>" or {"role": r, "channel": "G"}})
-  blender -b <build.blend> --python apply_preset.py -- <role> <material> [...] [--channel G|RG|B|RGB|R] [--save]
+  blender -b <build.blend> --python apply_preset.py -- <role> <material> [...] [--channel G|RG|B|RGB|R] [--tint #RRGGBB] [--save]
+  --tint (or "tint" in map.json): the user's lamp colour - tinted copy of the lamp texture + that channel's glow colour
+  (e.g. headlights #CFE8FF icy white / #FFD27A warm yellow; tail lamps default to a red texture automatically).
 Options: --textures <dir> (default <blend folder>\\textures\\build)
 What it does per material: copies HPR_<role> from references/materials/hpr_materials.blend (full node tree + every HPR value),
 keeps the car's own colour texture in the diffuse sampler (or a solid PNG of its colour if it has none), gives lit lamps a solid
@@ -15,7 +17,8 @@ import hpr_common as H
 
 pos, flags = H.args()
 LAMP_CH = {'G': (0, 1, 0, 1), 'RG': (1, 1, 0, 1), 'B': (0, 0, 1, 1), 'RGB': (1, 1, 1, 1), 'R': (1, 0, 0, 1)}
-DEFAULT_CH = {'lit_lamp': 'G', 'headlight_lens': 'G', 'taillight_red': 'RG', 'lit_lamp_reverse': 'B'}
+DEFAULT_CH = {'lit_lamp': 'G', 'headlight_lens': 'G', 'taillight_red': 'G', 'lit_lamp_reverse': 'B'}   # taillight_red: tail only (red glow); brake = channel R; both = RG
+NORMAL_ROLES = {'trim_1bit', 'tyre', 'carbon', 'exhaust', 'interior', 'badge', 'rim', 'caliper', 'textured_trim'}   # get a normal (converted or generated)
 KEEP_LIB_DIFFUSE = {'plate'}                    # only the plate keeps a library colour texture (the game plate)
 W = r'(?:^|[^a-z])'; E = r'(?:[^a-z]|$)'     # whole-word edges ("Recycled" must not match "led")
 SUGGEST = [('windscreen', r'windscreen|windshield|front_?glass'),
@@ -42,11 +45,13 @@ def library_role(role):
                 n.image = H.lib_image(n.image.name.split('.')[0])
     return t
 
-def apply(target_name, role, channel=None):
+def apply(target_name, role, channel=None, tint=None):
     old = bpy.data.materials.get(target_name)
     if old is None: print('ERR no material', target_name); return False
     tdir = H.texture_dir(flags)
-    src_img = H.base_image(old); src_col = H.base_colour(old)
+    nb = H.bake_mapping_into_uvs(old)   # tiling/offset of a Mapping node (e.g. carbon weave) baked into UVMap: else warped in game
+    if nb: print('NOTE %s: Mapping-node tiling baked into the UVs of %d faces' % (target_name, nb))
+    src_img = H.base_image(old); src_col = H.base_colour(old); src_nrm = H.source_normal_image(old)
     if src_img is not None and H.is_normal_map(src_img, old):
         print('GUARD %s: %s is a NORMAL MAP, never used as colour; using the material colour instead' % (target_name, src_img.name))
         src_img = None
@@ -59,11 +64,26 @@ def apply(target_name, role, channel=None):
     d = nodes.get('DiffuseTextureSampler')
     if d is not None and role not in KEEP_LIB_DIFFUSE:
         if src_img is not None: d.image = src_img
-        else: d.image = H.solid_image(src_col, tdir); print('NOTE %s: no colour texture, made a solid %s from its colour' % (target_name, d.image.name))
+        else:
+            vc = H.vertex_colour_mean(old)
+            col = tuple(a * b for a, b in zip(src_col[:3], vc)) + (1,) if vc else src_col
+            d.image = H.solid_image(col, tdir); print('NOTE %s: no colour texture, made a solid %s from its colour%s' % (target_name, d.image.name, ' x vertex colour' if vc else ''))
     for slot in H.AO_SLOTS:   # AO must never be black (a black AO renders the whole part black in game)
         ao = nodes.get(slot)
         if ao is not None and (ao.image is None or H.is_black_texture(ao.image)):
             ao.image = H.lib_image(H.WHITE_AO)
+    if role in ('badge', 'wheel_decal') and d is not None and d.image is not None and not d.image.get('is_shared_asset'):
+        img, clear = H.cutout_image(d.image, tdir)   # badges/decals must be cut-outs: no transparency = a solid (chrome) rectangle
+        if img is not d.image: d.image = img; print('NOTE %s: badge/decal texture had no transparency -> cut-out %s (%.0f%% transparent)' % (target_name, img.name, clear * 100))
+        new['hpr_cutout'] = True
+    nn = nodes.get('NormalTextureSampler')
+    if nn is not None and nn.image is None and role in NORMAL_ROLES:
+        if src_nrm is not None:
+            nn.image = H.hpr_normal_image(tdir, src=src_nrm); print('NOTE %s: source normal map %s converted to HPR format %s' % (target_name, src_nrm.name, nn.image.name))
+        elif d is not None and d.image is not None and not d.image.get('is_shared_asset'):
+            nn.image = H.hpr_normal_image(tdir, colour=d.image); print('NOTE %s: normal map %s generated from its texture' % (target_name, nn.image.name))
+    if role == 'tyre' and nodes.get('BlurNormalTextureSampler') is not None and nn is not None and nn.image is not None:
+        nodes['BlurNormalTextureSampler'].image = nn.image
     if role == 'tyre' and nodes.get('BlurDiffuseTextureSampler') is not None and d is not None:
         nodes['BlurDiffuseTextureSampler'].image = d.image
     lm = nodes.get('LightmapLightsTextureSampler')
@@ -72,8 +92,16 @@ def apply(target_name, role, channel=None):
         # a tail/brake lamp texture that is white (the red came from the glass in front of it) reads WHITE when off and glows PINK
         d.image = H.red_tint_image(d.image, tdir)
         print('NOTE %s: tail/brake lamp texture was not red -> red-tinted copy %s (detail kept)' % (target_name, d.image.name))
+    if tint and d is not None and d.image is not None:   # the user's lamp colour: tinted texture + glow colour of its channel
+        lin = H.hex_to_linear(tint); d.image = H.tint_image(d.image, tdir, lin)
+        for c, prop in (('R', 'LightmappedLightsRedChannelColour'), ('G', 'LightmappedLightsGreenChannelColour'), ('B', 'LightmappedLightsBlueChannelColour')):
+            if ch and c in ch: new[prop] = [*lin, 1.0]
+        new['hpr_lamp_tint'] = tint
+        print('NOTE %s: lamp tinted %s (texture %s, glow colour of channel %s)' % (target_name, tint, d.image.name, ch))
     if lm is not None and ch:
         lm.image = H.solid_image(LAMP_CH[ch], tdir); print('NOTE %s: lightmap %s = %s' % (target_name, lm.image.name, ch))
+    elif lm is not None and role != 'plate' and not ch:
+        lm.image = H.lib_image('89_20_8C_6D')   # not a lamp: black lightmap, so it can never light up (lights on or off)
     elif lm is not None and lm.image is None and role == 'plate':
         lm.image = H.solid_image((0, 0.11, 0, 1), tdir, size=16, gradient=(1, 0.11, 0.29))
     new['hpr_preset'] = role
@@ -99,19 +127,23 @@ if pos[0] == 'suggest':
         if role is None and H.base_image(m) is not None:
             role = next((r for r, rx in SUGGEST if re.search(rx, H.base_image(m).name, re.I)), None)
         role = role or '?'
+        if role == 'taillight_red':   # tail and brake are separate unless one element does both
+            role = 'taillight_red:R' if re.search(r'brake|stop|third|chmsl|high_?mount', m.name, re.I) and not re.search(r'tail', m.name, re.I) else 'taillight_red:G'
         print('SUGGEST %-50s -> %s' % (m.name[:50], role))
-    print('NOTE copy these into a map.json, fix the "?" and wrong guesses (use classify_lamps.py for lamp roles), then run: map map.json')
+    print('NOTE copy these into a map.json ("role", or {"role": r, "channel": "R|G|RG|B", "tint": "#RRGGBB"} for lamps), fix the "?" and wrong')
+    print('     guesses (classify_lamps.py for lamp roles: tail G, brake R, both RG only if one element does both), then run: map map.json')
     sys.exit(0)
 
 done = 0
 if pos[0] == 'map':
     mp = json.load(open(pos[1], encoding='utf-8'))
     for mat, v in mp.items():
-        role, ch = (v, None) if isinstance(v, str) else (v['role'], v.get('channel'))
-        done += apply(mat, role, ch)
+        role, ch, tn = (v, None, None) if isinstance(v, str) else (v['role'], v.get('channel'), v.get('tint'))
+        if isinstance(v, str) and ':' in v: role, ch = v.split(':', 1)
+        done += apply(mat, role, ch, tn)
 else:
     for mat in pos[1:]:
-        done += apply(mat, pos[0], flags.get('--channel') if isinstance(flags.get('--channel'), str) else None)
+        done += apply(mat, pos[0], flags.get('--channel') if isinstance(flags.get('--channel'), str) else None, flags.get('--tint') if isinstance(flags.get('--tint'), str) else None)
 
 for m in [m for m in bpy.data.materials if m.name.startswith('HPR_') and m.use_fake_user and m.users <= 1]:
     bpy.data.materials.remove(m)   # drop unused library templates (never a real material)

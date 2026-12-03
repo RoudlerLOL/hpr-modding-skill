@@ -3,9 +3,9 @@ Usage: blender -b <build.blend> --python fit_stock_tyres.py -- --reference <ref_
 Default for every car unless the user asked for the model's own tyres.
 Per corner: the tyre empty (children on Vehicle_Tyre) gets the reference's tyre meshes (all LODs) if it has none. Then the tyre
 mesh is scaled and moved inside its empty so that: its axis = the rim's axis, its bead (inner radius) sits --bead-mm under the
-rim's outer radius, and its outer sidewall sits --lip-mm inside the rim's outer face. The tread is set by --outer-mm (the real
-tyre diameters, front,rear - e.g. from the tyre size or classify_wheels.py) or, without it, the stock sidewall height is kept
-(the tyre is NOT blown up with the rim). Width follows the rim (lip to lip minus 2 x --lip-mm, within 80-150 % of stock).
+rim's outer radius, and its outer sidewall sits --lip-mm inside the rim's outer face. The OUTER size stays the stock tyre's by
+default (the car stands on the game's physics wheels: a bigger tyre would sink into the road). --outer-mm F,R sets other
+diameters and then raises/lowers that corner by the difference so the tyre still touches the stock ground. Width follows the rim (lip to lip minus 2 x --lip-mm, within 80-150 % of stock).
 Rim = the largest spinning non-tyre wheel mesh of that corner. Prints the before/after fit per corner (FIT lines). Back up first."""
 import bpy, os, sys, math
 from mathutils import Vector, Matrix
@@ -69,7 +69,17 @@ for pl, es in sorted(corners.items()):
     tr = radial(tp, tcy, tcz); t_in, t_out = min(tr), max(tr)
     tx0, tx1 = min(p.x for p in tp), max(p.x for p in tp); tw = tx1 - tx0
     r_in_new = r_rim - BEAD
-    r_out_new = (OUTER[0 if pl.startswith('front') else -1]) if OUTER else r_in_new + (t_out - t_in)   # keep the stock sidewall height
+    # the car stands on the game's physics wheels: keep the STOCK outer radius by default so the tyre touches the stock ground
+    stock_out = t_out
+    if flags.get('--reference'):   # the REAL stock outer radius, from the reference car's own tyre (not a tyre resized earlier)
+        if REF is None: REF = ref_tyres()
+        rl = [r for r in REF.get(tyre_e.get('object_index'), []) if r.get('renderable_index', 0) == 0]
+        if rl:
+            rp = [rl[0].matrix_local @ v.co for v in rl[0].data.vertices]
+            rcy0 = (min(p.y for p in rp) + max(p.y for p in rp)) / 2; rcz0 = (min(p.z for p in rp) + max(p.z for p in rp)) / 2
+            stock_out = max(math.hypot(p.y - rcy0, p.z - rcz0) for p in rp)
+    r_out_new = (OUTER[0 if pl.startswith('front') else -1]) if OUTER else stock_out
+    if r_out_new - r_in_new < 0.03: print('WARN %s: only %.0f mm of sidewall left: the rim is very big for the stock tyre (use --outer-mm)' % (pl, (r_out_new - r_in_new) * 1000))
     k_side = (r_out_new - r_in_new) / max(1e-6, t_out - t_in)
     s_r = r_in_new / t_in
     tw_new = min(1.5 * tw, max(0.8 * tw, (rx1 - rx0) - 2 * LIP))
@@ -93,5 +103,9 @@ for pl, es in sorted(corners.items()):
     print('FIT %-11s after : centred on rim, bead %.1f mm (= rim %.1f - %.0f), outer sidewall %.0f mm inside the rim face, outer dia %.0f mm' % (
         pl, 1000 * r_in_new, 1000 * r_rim, BEAD * 1000, LIP * 1000, 2000 * r_out_new))
     print('FIT %-11s width %.0f -> %.0f mm, sidewall %.0f -> %.0f mm' % (pl, tw * 1000, tw_new * 1000, (t_out - t_in) * 1000, (r_out_new - r_in_new) * 1000))
+    lift = r_out_new - stock_out
+    if abs(lift) > 0.0005:   # a bigger/smaller tyre: raise/lower the whole corner so the tyre still sits on the stock ground
+        for e in es: e.location.z += lift
+        print('FIT %-11s wheel moved %+.0f mm so the bigger/smaller tyre still touches the stock ground' % (pl, lift * 1000))
 print('FIT done, %d problem(s)' % bad)
 if not bad: H.save(flags)

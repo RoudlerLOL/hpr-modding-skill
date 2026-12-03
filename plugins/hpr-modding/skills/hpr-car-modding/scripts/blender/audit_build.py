@@ -60,6 +60,8 @@ for m in used:
             elif im is not None and not im.get('is_shared_asset') and H.is_normal_map(im, m): FAIL('%s: NORMAL MAP %s used as colour in %s' % (m.name, im.name, n.name))
         if n.name in H.NORMAL_SLOTS and im is not None and not im.get('is_shared_asset') and not H.is_hpr_normal(im):
             FAIL('%s: %s holds an RGB normal map %s (HPR wants X in alpha, Y in green): leave it empty or convert it' % (m.name, n.name, im.name))
+        if n.name in H.COLOUR_SLOTS and im is not None and im.get('is_shared_asset') and m.get('hpr_preset') not in ('plate', 'plate_stock')                 and not im.name.startswith(H.PLATE_TEX) and m.get('shader_type') != 'Vehicle_Tyre':
+            FAIL('%s: colour slot holds the game-library texture %s%s - a car part needs its own texture' % (m.name, im.name, ' (a BLACK lightmap: renders black)' if H.is_black_texture(im) else ''))
         if n.name in H.AO_SLOTS and im is not None and H.is_black_texture(im):
             FAIL('%s: AO slot holds BLACK texture %s -> the part renders BLACK in game (use the white AO %s)' % (m.name, im.name, H.WHITE_AO))
         if n.name == 'LightmapLightsTextureSampler' and im is None and m.get('hpr_lamp_channel'):
@@ -93,6 +95,34 @@ for o in H.collection_meshes(H.sub('_Graphics')):
     if len(a) and (a.min() < -0.5 or a.max() > 1.5):
         WARN('%s: UV2Map spans %.1f..%.1f (stock cars keep it in 0..1). Fine with the 4x4 AO/lightmaps of the presets, wrong with a baked AO' % (o.name, a.min(), a.max()))
 
+# ---------------------------------------------------------------- textured parts must keep their UVs (collapsed UVs = texture "gone")
+import numpy as _np2
+for o in H.collection_meshes(H.sub('_Graphics')):
+    uvl = o.data.uv_layers.get('UVMap')
+    if uvl is None or o.get('renderable_index', 0) != 0: continue
+    a = _np2.empty(len(uvl.data) * 2); uvl.data.foreach_get('uv', a); a = a.reshape(-1, 2)
+    mi = _np2.empty(len(o.data.polygons), dtype=_np2.int32); o.data.polygons.foreach_get('material_index', mi)
+    ls = _np2.empty(len(o.data.polygons), dtype=_np2.int32); o.data.polygons.foreach_get('loop_start', ls)
+    lt = _np2.empty(len(o.data.polygons), dtype=_np2.int32); o.data.polygons.foreach_get('loop_total', lt)
+    for i, s in enumerate(o.material_slots):
+        m = s.material
+        if not m or not (m.get('hpr_lamp_channel') or m.get('hpr_preset') in ('unlit_lamp', 'taillight_red', 'headlight_lens', 'badge', 'textured_trim', 'interior')): continue
+        sel = _np2.where(mi == i)[0]
+        if len(sel) < 20: continue
+        idx = _np2.concatenate([_np2.arange(ls[k], ls[k] + lt[k]) for k in sel[:4000]])
+        span = (a[idx].max(0) - a[idx].min(0)).max()
+        if span < 0.06: FAIL('%s on %s: %d faces with their UVs collapsed into %.3f of the texture -> the texture shows as one flat colour (restore_uvs.py <source>)' % (m.name, o.name, len(sel), span))
+
+# ---------------------------------------------------------------- nothing glows unless it is a lamp; no palette-tinted shaders
+for m in used:
+    st = m.get('shader_type') or ''
+    add = list(m.get('mEmissiveAdditiveAmount', [0]))[0] if m.get('mEmissiveAdditiveAmount') is not None else 0
+    if add > 0: FAIL('%s: mEmissiveAdditiveAmount %.2f makes it glow ALWAYS (lights off too): must be 0' % (m.name, add))
+    if 'ColourOverride' in st: FAIL('%s: ColourOverride shader pulls the palette colour into the texture (green/tinted carbon): use a textured preset' % m.name)
+    lm = m.node_tree.nodes.get('LightmapLightsTextureSampler') if m.node_tree else None
+    if lm is not None and lm.image is not None and not m.get('hpr_lamp_channel') and m.get('hpr_preset') not in ('plate', 'plate_stock')             and not H.is_black_texture(lm.image) and 'Paint' not in st:
+        FAIL('%s: not a lamp but its lightmap %s is lit -> it glows with the lights (or looks lit when off): black lightmap' % (m.name, lm.image.name))
+
 # ---------------------------------------------------------------- lamp glass never glows; the plate lights up
 for m in used:
     st = m.get('shader_type') or ''
@@ -100,11 +130,13 @@ for m in used:
         gc = list(m.get('mGlassColour', [0, 0, 0]))[:3]; si = list(m.get('mSelfIlluminationMultiplier', [0]))[0]
         red = m.get('hpr_preset') == 'red_tail_glass' or (gc[0] > 0.1 and gc[0] > 3 * max(gc[1], gc[2], 1e-4))
         if red and si > 0: FAIL('%s: red tail glass GLOWS (self-illumination %.1f): it must be 0 (red_tail_glass preset)' % (m.name, si))
+for m in used:
+    if m.get('hpr_lamp_channel') == 'RG': WARN('%s: tail AND brake on one element (RG) - fine only if the model really uses one part for both; else tail G / brake R' % m.name)
 for m in used:   # tail / brake lamps must be red themselves
     ch = m.get('hpr_lamp_channel')
     if m.node_tree and (m.get('hpr_preset') == 'taillight_red' or ch in ('R', 'RG')):
         d = m.node_tree.nodes.get('DiffuseTextureSampler')
-        if d is not None and d.image is not None and not H.is_red_texture(d.image):
+        if d is not None and d.image is not None and not H.is_red_texture(d.image) and not m.get('hpr_lamp_tint'):
             FAIL('%s: tail/brake lamp texture %s is not red -> WHITE when off, PINK when lit (apply_preset.py taillight_red makes a red copy)' % (m.name, d.image.name))
 plate_mats = {m for m in used if m.get('hpr_preset') in ('plate', 'plate_stock') or (m.node_tree and any(n.type == 'TEX_IMAGE' and n.name == 'DiffuseTextureSampler' and n.image and n.image.name.startswith(H.PLATE_TEX) for n in m.node_tree.nodes))}
 for m in plate_mats:
@@ -120,8 +152,6 @@ for m in used:
     st = H.image_stats(im)
     import numpy as _n
     a = _n.empty(im.size[0] * im.size[1] * 4, dtype=_n.float32); im.pixels.foreach_get(a); clear = (a[3::4] < 0.5).mean()
-    if m.get('hpr_preset') == 'badge':   # greyscale badge shader: alpha = brightness
-        lum = a.reshape(-1, 4)[:, :3].max(1); clear = max(clear, (lum < 0.1).mean())
     (FAIL if clear < 0.05 else OK)('%s (%s): %.0f%% of the texture is transparent%s' % (m.name, m.get('hpr_preset'), clear * 100, ' -> renders as a SOLID RECTANGLE: run make_badges.py' if clear < 0.05 else ''))
 
 # ---------------------------------------------------------------- paint shading + vertex colour
@@ -170,6 +200,13 @@ for pl, es in sorted(corners.items()):
     off = (tc - rc).length * 1000; gap = (r_out - t_in) * 1000
     (FAIL if off > 3 else OK)('%s: tyre centre %.1f mm from the rim centre' % (pl, off))
     (FAIL if not (2 <= gap <= 25) else OK)('%s: tyre bead %.1f mm under the rim lip (want ~10)' % (pl, gap))
+    if REF:   # the tyre must stand on the stock ground (stock wheel centre height - stock tyre radius)
+        rts = [o for o in REF.objects if o.type == 'MESH' and o.parent and o.parent.get('placement') == pl and is_tyre(o) and o.get('renderable_index', 0) == 0]
+        if rts:
+            rt = rts[0]; ground = min((rt.matrix_world @ v.co).z for v in rt.data.vertices)
+            low = min((lod0.matrix_world @ v.co).z for v in lod0.data.vertices)
+            dz = (low - ground) * 1000
+            (FAIL if abs(dz) > 5 else OK)('%s: tyre bottom %+.0f mm from the stock ground%s' % (pl, dz, ' (SINKS into the road)' if dz < -5 else ' (FLOATS)' if dz > 5 else ''))
     if REF and TYRES == 'stock':
         rt = [o for o in REF.objects if o and o.type == 'MESH' and o.parent and o.parent.get('placement') == pl and is_tyre(o)]
         if rt and sorted(t.get('renderable_index') for t in tyres) != sorted(t.get('renderable_index') for t in rt):
@@ -228,6 +265,16 @@ if PLATE == 'yes':
             gaps.append((loc - c).length * 1000 if hit else 100)
         gaps.sort(); g = gaps[len(gaps) // 2] if gaps else 100
         (FAIL if g > 6 else OK)('plate: %d faces, gap to the body %.1f mm (stock cars: 1-4 mm)%s' % (len(plate_faces), g, ' FLOATING' if g > 6 else ''))
+        if REF:   # literally the vanilla plate: same faces, same width
+            rp = [(o, p) for o in REF.objects if o.type == 'MESH' and o.get('renderable_index', 0) == 0 and o.parent is not None and not o.parent.get('placement')
+                  for p in o.data.polygons if p.material_index < len(o.material_slots) and o.material_slots[p.material_index].material
+                  and o.material_slots[p.material_index].material.node_tree and any(n.type == 'TEX_IMAGE' and n.name == 'DiffuseTextureSampler' and n.image
+                  and n.image.name.startswith(H.PLATE_TEX) for n in o.material_slots[p.material_index].material.node_tree.nodes) and (o.matrix_world @ p.center).y > 0]
+            bp = [(o, p) for o, p in plate_faces if o.get('renderable_index', 0) == 0]
+            def width(fl): xs = [(o.matrix_world @ o.data.vertices[v].co).x for o, p in fl for v in p.vertices]; return (max(xs) - min(xs)) if xs else 0
+            if rp:
+                ok_p = len(bp) == len(rp) and abs(width(bp) - width(rp)) < 0.01
+                (OK if ok_p else FAIL)('plate: %d faces, %.0f mm wide vs the stock plate %d faces, %.0f mm%s' % (len(bp), width(bp) * 1000, len(rp), width(rp) * 1000, '' if ok_p else ' -> not the whole vanilla plate: make_plate.py --reference'))
 elif plate_faces: WARN('--plate no, but %d plate faces exist' % len(plate_faces))
 
 # ---------------------------------------------------------------- glass: every kind on its own material

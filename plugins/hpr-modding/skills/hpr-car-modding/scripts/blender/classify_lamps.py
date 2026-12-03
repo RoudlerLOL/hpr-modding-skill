@@ -4,7 +4,8 @@ Read-only on the blend. Assumes metres, front at -Y. Candidates: materials whose
 indicator, turn, brake, tail, head, reverse, fog, bulb, reflector, emiss...), materials with emission, or --materials.
 Per island: zone (front / rear / side) + colour sampled from its base-colour texture at its UVs (white / red / amber / grey / dark).
 Roles and channels (LightmapLights: R = brake, G = headlight/running, B = reverse):
-  headlight G, drl G, tail_brake R+G, third_brake R, reverse B, indicator / side_repeater / housing none (never glow),
+  headlight G, drl G, tail G (red glow, on with the lights), brake R, third_brake R, reverse B, indicator / side_repeater / housing none.
+  Tail and brake are SEPARATE unless the model uses one element for both (then tail_brake R+G): confirm from the render, or ask.
   cover_glass (clear lamp glass) and red_tail_glass are glass materials, not lamps.
 These are SUGGESTIONS. Check the numbered renders (<prefix>_front.png, <prefix>_rear.png, cover glass hidden) and correct the
 JSON roles before building. Labels are drawn for the right side (x <= 0) and the centre only, to keep the renders readable."""
@@ -113,9 +114,9 @@ def colour_class(c):
     if h < 55: return 'amber'
     return 'tinted'
 
-CH = {'headlight': 'G', 'drl': 'G', 'tail_brake': 'R+G', 'third_brake': 'R', 'reverse': 'B', 'indicator': 'none',
+CH = {'headlight': 'G', 'drl': 'G', 'tail': 'G (red glow)', 'brake': 'R', 'tail_brake': 'R+G', 'third_brake': 'R', 'reverse': 'B', 'indicator': 'none',
       'side_repeater': 'none', 'housing': 'none', 'cover_glass': 'glass', 'red_tail_glass': 'glass', 'unknown': '?'}
-PRESET = {'headlight': 'lit_lamp', 'drl': 'lit_lamp', 'tail_brake': 'lit_lamp (or taillight_red)', 'third_brake': 'lit_lamp',
+PRESET = {'headlight': 'lit_lamp', 'drl': 'lit_lamp', 'tail': 'taillight_red channel G', 'brake': 'taillight_red channel R', 'tail_brake': 'taillight_red channel RG', 'third_brake': 'taillight_red channel R',
           'reverse': 'lit_lamp_reverse', 'indicator': 'unlit_lamp', 'side_repeater': 'unlit_lamp', 'housing': 'unlit_lamp',
           'cover_glass': 'headlight_glass', 'red_tail_glass': 'red_tail_glass', 'unknown': '-'}
 # glass in front of a lamp decides its colour when the lamp texture itself is white/grey (common: clear lamp behind red glass)
@@ -160,7 +161,8 @@ for i in isl:
     elif zone == 'front':
         role = {'white': 'drl' if thin else 'headlight', 'amber': 'indicator', 'grey': 'housing', 'red': 'indicator'}.get(seen_as, 'unknown')
     elif zone == 'rear':
-        role = {'red': 'tail_brake', 'white': 'reverse', 'amber': 'indicator', 'grey': 'housing'}.get(seen_as, 'unknown')
+        role = {'red': 'tail', 'white': 'reverse', 'amber': 'indicator', 'grey': 'housing'}.get(seen_as, 'unknown')
+        if role == 'tail' and re.search(r'brake|stop', i['material'], re.I): role = 'brake'
     else:
         role = {'amber': 'side_repeater', 'dark': 'housing', 'grey': 'housing'}.get(seen_as, 'unknown')
     if gl and seen_as != cc: i['note'] = 'texture %s, seen through %s glass' % (cc, gl)
@@ -169,9 +171,9 @@ for i in isl:
     i.update(zone=zone, colour_class=cc, role=role)
 
 # third brake light: the highest lit rear lamp that crosses the centre line, if other tail lamps sit below it
-rear_lit = [i for i in isl if i['zone'] == 'rear' and i['role'] in ('tail_brake', 'reverse', 'unknown')]
+rear_lit = [i for i in isl if i['zone'] == 'rear' and i['role'] in ('tail', 'brake', 'reverse', 'unknown')]
 cross = [i for i in rear_lit if i['min'][0] < 0 < i['max'][0]]
-tails = [i for i in isl if i['zone'] == 'rear' and i['role'] == 'tail_brake']
+tails = [i for i in isl if i['zone'] == 'rear' and i['role'] in ('tail', 'brake')]
 if cross and tails:
     top = max(cross, key=lambda i: i['centre'][2])
     if any(t is not top and t['centre'][2] < top['min'][2] for t in tails):
@@ -191,7 +193,7 @@ print('LT wrote', OUT, len(isl), 'islands')
 
 # ---------------------------------------------------------------- numbered renders
 if '--render' in opt:
-    RC = {'headlight': (1, 1, 1), 'drl': (0.6, 0.9, 1), 'tail_brake': (1, 0, 0), 'third_brake': (1, 0, 0.5), 'reverse': (0.2, 0.5, 1),
+    RC = {'headlight': (1, 1, 1), 'drl': (0.6, 0.9, 1), 'tail': (1, 0, 0), 'brake': (1, 0.3, 0), 'tail_brake': (1, 0, 0), 'third_brake': (1, 0, 0.5), 'reverse': (0.2, 0.5, 1),
           'indicator': (1, 0.55, 0), 'side_repeater': (1, 0.8, 0), 'housing': (0.12, 0.12, 0.12), 'unknown': (1, 0, 1)}
     def emit(name, c):
         m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()

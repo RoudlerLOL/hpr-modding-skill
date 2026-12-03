@@ -79,6 +79,13 @@ The audit fails cabin glass spread over more than one material.
 | red_tail_glass | red panels in the rear lamp zone | `red_tail_glass` (self-illumination 0: tail glass NEVER glows) |
 | reflector | small, low, red/amber, away from the tail lamps | `unlit_lamp` (never glows, never part of the tail glass) |
 
+## Grilles, carbon, exhaust, housings
+- Grilles and vents: `trim_1bit` (1-bit cut-out keeps the holes) with a normal made from the texture if the source has none.
+- Carbon: `carbon` = plain textured shader on the car's own carbon texture, its tiling baked into the UVs. Never ColourOverride.
+- Exhaust tips: `find_exhaust.py --reference <ref> --assign` (stock exhaust values at the exhaust effects) - never the grille texture.
+- Lamp housings, chrome rings, reflectors, grille cells inside a headlight: `unlit_lamp` (black lightmap, self-illumination 1).
+  A lit lamp (G/R/B) is only the light-emitting element; the audit fails non-lamps whose lightmap is lit and any always-on emission.
+
 ## Badges, lettering, decals: `scripts/blender/make_badges.py`
 A badge renders as a square when its texture has no transparency or sits on a shader that ignores it. Run `make_badges.py` BEFORE
 `apply_preset.py`: it builds the cut-out (alpha from the material's alpha link, the texture's alpha, or brightness against a dark

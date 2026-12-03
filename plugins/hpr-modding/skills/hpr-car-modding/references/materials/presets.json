@@ -16,9 +16,9 @@
   "notes": "Livery_Wrap on the slot's own paint. Never a ColourOverride shader for liveries."
  },
  "carbon": {
-  "source": "huracan_performante",
-  "material": "2E_67_C6_16",
-  "notes": "ColourOverride_Livery carbon, LightMultipliers [1.35,1.35,1,0]."
+  "source": "chiron_super_sport",
+  "material": "CF_3F_73_41",
+  "notes": "Carbon fibre: the car's own carbon texture on a plain textured shader (never ColourOverride: it pulls the palette colour in - green carbon). Its tiling (Mapping node) is baked into the UVs."
  },
  "trim_1bit": {
   "source": "huracan_performante",
@@ -103,9 +103,21 @@
   "notes": "Projector lens with its own lens picture, glow x12 (a dark picture glows dimly)."
  },
  "unlit_lamp": {
-  "source": "huracan_performante",
-  "material": "82_36_DF_4C",
-  "notes": "Housings, rings, bezels, indicators, repeaters: never glow (black lightmap)."
+  "source": "chiron_super_sport",
+  "material": "C4_90_4F_49",
+  "set": {
+   "mSelfIlluminationMultiplier": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "set_textures": {
+   "LightmapLightsTextureSampler": "89_20_8C_6D",
+   "NormalTextureSampler": "E7_A5_A4_93"
+  },
+  "notes": "Lamp housings, rings, bezels, reflectors, indicators, grille cells inside a lamp: the lamp texture, NEVER glows (black lightmap, self-illumination 1)."
  },
  "tail_heightmap": {
   "source": "huracan_performante",

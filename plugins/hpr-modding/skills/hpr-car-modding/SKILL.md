@@ -9,6 +9,13 @@ Every step of a car build is a **tested script** in `scripts/`. Run them in the 
 (material values, plates, tyres, glass, IDs). `audit_build.py` is the gate: a car is not done until it prints `AUDIT PASS`, and
 each FAIL names the script that fixes it. Open a `references/` file only when a step needs it. Paths are relative to this skill.
 
+## Two rules before anything else
+1. **Use ONLY this skill's scripts** (`scripts/blender/*.py`, `scripts/bundle/*.py`), run as written. Do not write your own versions
+   of them, do not copy them into a private workspace and edit them, do not hand-set material values. If a script fails, fix the
+   input (or report the error) - the scripts carry the fixes for every mistake earlier test builds made.
+2. **The car's folder is `%USERPROFILE%\Downloads\<Car> project\`, even when your environment has its own workspace**
+   (Codex: not `Documents\Codex\...`; Claude: not a scratch folder). Every file of the car lives there.
+
 ## Where things go
 - **Every car gets its own folder in the user's Downloads: `%USERPROFILE%\Downloads\<Car> project\`.** Never anywhere else.
   Inside: `<Car>_as_sent.blend` (copy of the source, never edited), `<Car>_aligned.blend`, `reference_<slot>\`, `<Car>_<slot>_build.blend`,
@@ -19,8 +26,9 @@ each FAIL names the script that fixes it. Open a `references/` file only when a 
 
 ## The pipeline (new car, in this order)
 Blender = `& "<blender.exe>" -b <file> --python scripts/blender/<script>.py -- <args>`. Back up before each step that saves.
-1. **Ask** (once): slot (car it replaces, `references/slot-ids.md`), stats, colours, stock or own tyres (default stock), lights,
-   effects to hide/duplicate, livery or paintable.
+1. **Ask** (once, as a short list of questions): slot (car it replaces, `references/slot-ids.md`); performance (stock, or accurate:
+   real hp / weight / redline / top speed); colours; stock or own tyres (default stock); lamp colours (tail lamps red - default -
+   and headlight tint, e.g. white/icy/warm); which effects to hide or duplicate (tail/reverse/headlight glows, boost); livery or paintable.
 2. **Reference:** copy `VEH_<slot>_MS/EN/ENCMP.BIN` from the game's `VEHICLES` folder into `reference_<slot>\`, unlock (byte 0x08 -> 01),
    `bl_import.py -- <MS.BIN> reference_<slot>\ref_<slot>.blend`. Never copy-paste parts from it by hand.
 3. **Wheelbase:** copy the source to `<Car>_aligned.blend`; `align_to_wheelbase.py --reference <ref> --save` (one axle ON the stock axle,
@@ -32,9 +40,11 @@ Blender = `& "<blender.exe>" -b <file> --python scripts/blender/<script>.py -- <
 6. **Geometry:** `build_<car>.py` (start from `examples/build_gt1.py`): body into part 0, steering wheel kept as its own material,
    wheel parts per `classify_wheels.py` into the wheel empties placed at `work\wheels_pos.json`; drop the source tyres when stock tyres
    are used; keep UVMap/UV2Map/UV3Map and a white `VColor1`.
-7. **Materials:** `make_badges.py` (badges/lettering/decals first) -> `apply_preset.py suggest` -> write `work\map.json` (lamp roles from
-   `classify_lamps.py`) -> `apply_preset.py map work\map.json` -> `classify_glass.py --assign` -> `find_mirrors.py --assign` ->
-   `make_tyre_blur.py` (own tyres only).
+7. **Materials:** keep the source UVs (if any part shows one flat colour: `restore_uvs.py <Car>_aligned.blend`) ->
+   `make_badges.py` (badges/lettering/decals) -> `apply_preset.py suggest` -> write `work\map.json` (lamp roles from `classify_lamps.py`:
+   tail `taillight_red:G`, brake `taillight_red:R`, `:RG` only if one element does both; user lamp colours as `"tint": "#RRGGBB"`)
+   -> `apply_preset.py map work\map.json` -> `classify_glass.py --assign` -> `find_mirrors.py --assign` ->
+   `find_exhaust.py --reference <ref> --assign` -> `make_tyre_blur.py` (own tyres only: blur + generated normal from the tyre itself).
 8. **Wheels and plate:** `fit_stock_tyres.py --reference <ref> [--outer-mm F,R from the real tyre sizes]`; `make_plate.py --reference <ref>`
    (stock plate of the vanilla car, snapped to the body, lit with the headlights; `--no-plate` for race cars).
 9. **Textures and shading:** `prepare_textures.py`; `transfer_normals.py <Car>_aligned.blend` (refuses if not lined up).
@@ -42,11 +52,19 @@ Blender = `& "<blender.exe>" -b <file> --python scripts/blender/<script>.py -- <
 11. **Effects** as the user asked: `effects_tool.py list`, then `hide|delete|duplicate --id/--kind` (boost: pick its id from list).
 12. `tidy_materials.py`, then **`audit_build.py --reference <ref>`** until `AUDIT PASS`.
 13. **`finish_and_export.py --reference <ref>`** in the background (6-7 min): audit -> Criterion ID pass -> post-ID fixes -> audit ->
-    export to `export\`. Then the release script (`references/release-and-stats.md`). The user checks in game afterwards.
+    export to `export\`. Only when the user wants an export; otherwise save the .blend.
+14. **Performance** on the exported MS bundle: `python -I scripts/bundle/performance.py set <MS.BIN> release\ --power-to-weight
+    NEWHP/NEWKG STOCKHP/STOCKKG --redline R --top MPH [--handling-from <donor MS.BIN>]` (torque, engine + aero top speed, gearbox cap
+    together; `show` reads them). Then the chase camera etc. (`references/release-and-stats.md`). The user checks in game afterwards.
 After any later ID pass by hand: `post_id_fix.py --reference <ref>` before exporting.
 
 ## Rules that break the car if ignored (the audit enforces them)
 - **Never add resource entries**; counts per type <= stock (`tidy_materials.py`, then atlas). Keep the stock Model slot/LOD layouts.
+- **Materials only through `apply_preset.py`**, which: takes the car's colour texture from the source material's real colour input
+  (never a mask, a normal map or a library texture), bakes Mapping-node tiling into the UVs (else carbon/trim is warped), gives
+  grilles/trim/carbon/exhaust/tyres a normal (the source's, converted to HPR format, or generated from the texture), and gives every
+  non-lamp a black lightmap. Carbon is a plain textured shader - **never ColourOverride** (it tints carbon with the paint colour).
+  Lamp housings, rings, reflectors and grille cells inside lamps are `unlit_lamp` (never glow, lights on or off).
 - **Only reference VALUES and node names, never another car's textures.** Every material comes from `apply_preset.py` (Huracan/Chiron
   library) or the stock car. Allowed library maps: generic AO/scratch/crumple/black lightmap/flat normal/disc spec; plate texture on the plate only.
 - **A normal map is never a colour texture.** RGB normal maps don't go in HPR normal slots (X in alpha, Y in green) - leave them empty.
@@ -56,9 +74,15 @@ After any later ID pass by hand: `post_id_fix.py --reference <ref>` before expor
   (3) red tail glass, own material, **never glows** (self-illumination 0). Reflectors are unlit, never part of the tail glass.
 - **Tail/brake lamps must be red themselves**: a white lamp texture behind red glass reads white when off and pink when lit -
   `apply_preset.py` makes a red-tinted copy automatically. Only lamp elements glow; housings, rings, reflectors, indicators don't.
-- **Lights:** R = brake, G = headlight/running, B = reverse. Lamp roles come from `classify_lamps.py` + its renders, not guesses.
-- **Plate** = the stock plate, on the body (1-4 mm), lit (green lightmap). **Badges** are cut-outs (transparent), never squares.
-- **Wheels:** stock tyres by default, bead 10 mm under the rim lip, centred on the rim; wheel empties at the rim centres; every wheel
+- **Lights:** R = brake, G = headlight/running (tail lamps: G with a red glow), B = reverse. **Tail and brake are separate** (tail G,
+  brake/third brake R) unless one element does both (RG). Lamp roles come from `classify_lamps.py` + its renders, not guesses.
+- **Lamps keep their texture**: the source lamp atlas with the source UVs (never collapsed to one spot = "texture gone"); tail/brake
+  lamps red-tinted; headlights white or the user's tint.
+- **Plate** = the WHOLE stock plate (all its faces, stock size), on the body (1-4 mm), lit (green lightmap). **Badges** are cut-outs
+  (real alpha), never squares. **Exhaust tips** use the stock car's exhaust values (`find_exhaust.py`).
+- **Wheels:** stock tyres by default at the STOCK outer size (the car stands on the game's physics wheels: a bigger tyre sinks into the
+  road; the audit checks every tyre bottom against the stock ground), bead 10 mm under the rim lip, centred on the rim; own tyres
+  use their own colour, blur and (generated) normal textures, never the vanilla tyre's; wheel empties at the rim centres; every wheel
   part on a Vehicle_Wheel_* shader; wheel decals in the wheel meshes. **One axle on the stock axle.**
 - **Skinned**: every vertex weighted (root bone), steering wheel on the steering bone, bone head at the wheel centre, driver placed.
 - **Hex IDs**: every material/texture/model name must be AA_BB_CC_DD (the exporter stops on anything else).

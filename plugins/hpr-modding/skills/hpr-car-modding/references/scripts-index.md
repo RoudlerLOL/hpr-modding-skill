@@ -14,7 +14,7 @@ Setup check: `python -I scripts/check_setup.py`.
 | `scripts/blender/make_badges.py -- [<materials>] --save` | Badges, lettering, decals as transparent cut-outs (never squares) + the right shader |
 | `scripts/blender/apply_preset.py -- suggest` / `map <map.json>` / `<role> <mat>...` | Real Huracan/Chiron materials (values + node names) on the car's own textures; lamp lightmaps; white AO; hex names |
 | `scripts/blender/find_mirrors.py -- --assign --save` | Side-mirror glass onto the mirror preset |
-| `scripts/blender/make_tyre_blur.py -- [<tyre materials>] [--axis u\|v] --save` | Own tyres: motion-blurred tyre texture into BlurDiffuseTextureSampler |
+| `scripts/blender/make_tyre_blur.py -- [<tyre materials>] [--axis u\|v] --save` | Own tyres: blur texture made from the tyre's own texture + a generated HPR normal (and its blur) if it has none |
 | `scripts/blender/fit_stock_tyres.py -- --reference <ref> [--outer-mm F,R] --save` | Stock tyres (all LODs) centred on each rim, bead 10 mm under the lip |
 | `scripts/blender/make_plate.py -- --reference <ref> [--at x,y,z --normal x,y,z] [--no-plate] --save` | Source plates out; the STOCK plate in, snapped to the body (1.5 mm), lit with the headlights |
 | `scripts/blender/prepare_textures.py -- --save` | Power-of-two PNGs with hex IDs in texturesuild; normal maps out of colour slots |
@@ -22,6 +22,9 @@ Setup check: `python -I scripts/check_setup.py`.
 | `scripts/blender/skin_build.py -- [--steer <names> \| --steer-box x0,y0,z0,x1,y1,z1] [--render <prefix>] --save` | Every vertex weighted; steering wheel on the steering bone |
 | `scripts/blender/place_driver.py -- --reference <ref> --save` | Steering bone on the wheel centre; driver = stock driver moved with the wheel |
 | `scripts/blender/effects_tool.py -- list` / `hide\|unhide\|delete\|duplicate --id/--root/--kind ... --save` | Effects on request (glows off, boost duplicated, ...) |
+| `scripts/blender/restore_uvs.py -- <source.blend> [--lamps\|--materials a,b\|--all] [--offset x,y,z] --save` | Source UVs back on faces whose texture shows as one flat colour |
+| `scripts/blender/find_exhaust.py -- --reference <ref> --assign --save` | Exhaust tips (at the exhaust effects) onto the stock car's exhaust values |
+| `scripts/bundle/performance.py show <MS.BIN>` / `set <MS.BIN> <out> [--power-to-weight N S\|--torque-scale x] [--redline] [--top] [--handling-from]` | Acceleration, redline, top speed (engine + aero + gearbox cap), handling copy |
 | `scripts/blender/tidy_materials.py -- --save` | Drops unused slots, merges identical materials (material count) |
 | `scripts/blender/audit_build.py -- --reference <ref>` | **The gate**: AUDIT PASS or FAIL lines naming the fix |
 | `scripts/blender/finish_and_export.py -- --reference <ref>` | Audit -> Criterion ID pass -> post-ID fixes -> audit -> export (background) |
