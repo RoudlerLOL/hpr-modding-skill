@@ -70,10 +70,12 @@ After any later ID pass by hand: `post_id_fix.py --reference <ref>` before expor
 - **Materials only through `apply_preset.py`**, which: takes the car's colour texture from the source material's real colour input
   (never a mask, a normal map or a library texture), bakes Mapping-node tiling into the UVs (else carbon/trim is warped), gives
   grilles/trim/carbon/exhaust/tyres a normal (the source's, converted to HPR format, or generated from the texture), and gives every
-  non-lamp a black lightmap. Carbon is a plain textured shader - **never ColourOverride** (it tints carbon with the paint colour).
+  non-lamp a black lightmap. **Exterior vs interior:** outside carbon = `carbon` (the One:1's exterior carbon values), outside
+  plastic/trim with its own atlas = `textured_trim` (the Huracan Performante's exterior trim values), plain black plastic =
+  `matte_black_trim` / `trim_1bit`. `interior` (Phong) is for the CABIN ONLY - never carbon or body plastic (the audit fails it).
   Lamp housings, rings, reflectors and grille cells inside lamps are `unlit_lamp` (never glow, lights on or off).
-- **Only reference VALUES and node names, never another car's textures.** Every material comes from `apply_preset.py` (Huracan/Chiron
-  library) or the stock car. Allowed library maps: generic AO/scratch/crumple/black lightmap/flat normal/disc spec; plate texture on the plate only.
+- **Only reference VALUES and node names, never another car's textures.** Every material comes from `apply_preset.py` (Huracan Performante /
+  One:1 / Chiron library) or the stock car. Allowed library maps: generic AO/scratch/crumple/black lightmap/flat normal/disc spec; plate texture on the plate only.
 - **A normal map is never a colour texture.** RGB normal maps don't go in HPR normal slots (X in alpha, Y in green) - leave them empty.
 - **AO slots never black** (`EB_1B_16_5D` / `89_20_8C_6D` are lightmaps: in AO they turn the whole car black). White AO = `13_94_2A_CA`.
 - **Glass = exactly three groups:** (1) ALL cabin glass - windscreen, side, rear and front windows - is ONE material with the

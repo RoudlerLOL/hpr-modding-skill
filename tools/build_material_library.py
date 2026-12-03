@@ -1,13 +1,14 @@
 """Maintainer tool (users don't need it): build references/materials/hpr_materials.blend from the reference blends.
-Usage: blender -b --factory-startup --python build_material_library.py -- <huracan.blend> <chiron.blend> <presets.json> <out.blend>
+Usage: blender -b --factory-startup --python build_material_library.py -- <huracan.blend> <chiron.blend> <presets.json> <out.blend> <one1.blend>
+(one1.blend = an import of the user's Koenigsegg One:1 mod, VEH_172279_MS.BIN, with bl_import.py)
 Each preset role becomes one material named HPR_<role>: the reference material's full node tree and HPR properties,
 plus the preset's 'set' overrides. Car-specific textures are removed (their sampler nodes stay, empty). Game-library
 textures stay as references by name only (no file paths, no pixels), so the file holds no game or mod assets."""
 import bpy, json, sys
 
-hur, chi, presets_path, out = sys.argv[sys.argv.index('--') + 1:][:4]
+hur, chi, presets_path, out, one1 = sys.argv[sys.argv.index('--') + 1:][:5]
 presets = json.load(open(presets_path, encoding='utf-8')); presets.pop('_about', None)
-SRC = {'huracan_performante': hur, 'chiron_super_sport': chi}
+SRC = {'huracan_performante': hur, 'chiron_super_sport': chi, 'koenigsegg_one1': one1}
 
 made = set()
 for role, p in presets.items():

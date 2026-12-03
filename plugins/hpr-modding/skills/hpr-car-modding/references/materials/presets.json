@@ -1,5 +1,5 @@
 {
- "_about": "Material role -> tuned reference material. 'source' = file in this folder (without .json), 'material' = material name in it. 'set' overrides props after copying. Apply with scripts/blender/apply_preset.py. Values are from two finished mods: the Huracan Performante (hp) and the Chiron Super Sport (chiron). 'set_textures' replaces sampler images with game-library textures by name.",
+ "_about": "Material role -> tuned reference material. 'source' = file in this folder (without .json), 'material' = material name in it. 'set' overrides props after copying. Apply with scripts/blender/apply_preset.py. Values are from two finished mods: the Huracan Performante (hp) and the Chiron Super Sport (chiron). 'set_textures' replaces sampler images with game-library textures by name. Sources: Huracan Performante (AIreferencevehicle.blend), Chiron Super Sport build, Koenigsegg One:1 mod (VEH_172279_MS.BIN import).",
  "paint": {
   "source": "huracan_performante",
   "material": "DC_3C_FB_5A",
@@ -16,9 +16,9 @@
   "notes": "Livery_Wrap on the slot's own paint. Never a ColourOverride shader for liveries."
  },
  "carbon": {
-  "source": "chiron_super_sport",
-  "material": "CF_3F_73_41",
-  "notes": "Carbon fibre: the car's own carbon texture on a plain textured shader (never ColourOverride: it pulls the palette colour in - green carbon). Its tiling (Mapping node) is baked into the UVs."
+  "source": "koenigsegg_one1",
+  "material": "6D_04_5A_84",
+  "notes": "EXTERIOR carbon fibre (One:1 body carbon; same values as the Chiron's D4_6F_87_71): PaintGloss_Textured_LightmappedLights_ColourOverride_Livery, materialDiffuse 0.017, reflection [0.04,0.8,17], specular [0.1,0.1,170]. The car's own carbon texture; Mapping tiling baked into the UVs. Never the interior Phong."
  },
  "trim_1bit": {
   "source": "huracan_performante",
@@ -31,14 +31,14 @@
   "notes": "Huracan 57_3B_10_C4 with reflection 0.02 and specular 0 (already applied)."
  },
  "textured_trim": {
-  "source": "chiron_super_sport",
-  "material": "CF_3F_73_41",
-  "notes": "Opaque_Textured_Phong with its own atlas (coloured trim, badge ovals)."
+  "source": "huracan_performante",
+  "material": "C1_94_F0_EF",
+  "notes": "EXTERIOR plastic / trim with its own texture atlas (Huracan exterior trim; same values as the One:1's 0F_48_70_07): ColourOverride_Livery, materialDiffuse 0.017, reflection [0.04,0.8,7], specular [1.5,1,70]. Never the interior Phong."
  },
  "interior": {
   "source": "huracan_performante",
   "material": "DB_B5_8E_E2",
-  "notes": "Opaque_Textured_Phong, LightMultipliers [1,0.7,0,0]."
+  "notes": "CABIN ONLY (seats, dash, door cards, belts, steering wheel): Opaque_Textured_Phong, LightMultipliers [1,0.7,0,0]. Anything on the outside of the car is carbon / textured_trim / trim_1bit / matte_black_trim, never this (the audit fails an interior material outside the cabin)."
  },
  "underside": {
   "source": "huracan_performante",

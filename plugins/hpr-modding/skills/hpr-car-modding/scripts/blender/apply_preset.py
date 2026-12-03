@@ -30,7 +30,7 @@ SUGGEST = [('windscreen', r'windscreen|windshield|front_?glass'),
            ('lit_lamp', W + r'(light|lights|lamp|led|drl|head|headlight)' + E + r'|light|lamp'),
            ('tyre', r'tyre|tire|rubber'), ('brake_disc', r'disc|disk|rotor'), ('caliper', r'cal+iper'), ('rim', r'rim|wheel'),
            ('plate', r'licen[cs]e|' + W + r'plate'), ('badge', r'badge|logo|emblem|wordmark|lettering'), ('carbon', r'carbon'),
-           ('interior', r'interior|seat|cabin|dash|belt|steering'), ('underside', r'under|chassis|engine|exhaust'),
+           ('interior', r'interior|seat|cabin|dash|belt|steering|upholster|leather|alcantara|headliner|carpet'), ('underside', r'under|chassis|engine|exhaust'),
            ('trim_1bit', r'grille|grill|mesh|vent'), ('paint', r'paint'), ('textured_trim', r'base|coloured|colored|textured|trim')]
 
 def library_role(role):
@@ -68,7 +68,11 @@ def apply(target_name, role, channel=None, tint=None):
             print('NOTE %s: removed reference texture %s from %s' % (target_name, n.image.name, n.name)); n.image = None
     d = nodes.get('DiffuseTextureSampler')
     if d is not None and role not in KEEP_LIB_DIFFUSE:
-        if src_img is not None: d.image = src_img
+        if src_img is not None:
+            d.image = src_img
+            st0 = H.image_stats(src_img)
+            if st0 and H.luminance(st0[:3]) < H.BLACK_FLOOR * 0.5 and role not in ('taillight_red',) and max(src_img.size) <= 64:   # a solid black swatch of its own
+                d.image = H.solid_image((*H.no_null_black(st0[:3]), 1), tdir); print('NOTE %s: own texture %s is a NULL BLACK swatch -> solid %s at the black floor' % (target_name, src_img.name, d.image.name))
         else:   # no texture of its own: keep the colour it HAD (a black library texture = matte black), never the white preview colour
             d.image = H.solid_image((*was, 1), tdir); print('NOTE %s: no colour texture, made a solid %s of its current colour %s' % (target_name, d.image.name, tuple(round(x, 3) for x in was)))
         now = H.image_stats(d.image)

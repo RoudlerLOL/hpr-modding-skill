@@ -111,6 +111,11 @@ for o in H.collection_meshes(H.sub('_Graphics')):
         if len(sel) < 20: continue
         idx = _np2.concatenate([_np2.arange(ls[k], ls[k] + lt[k]) for k in sel[:4000]])
         span = (a[idx].max(0) - a[idx].min(0)).max()
+        if span < 0.06:   # a one-colour texture looks the same wherever the UVs sit: nothing is lost
+            dd = m.node_tree.nodes.get('DiffuseTextureSampler') if m.node_tree else None
+            if dd is not None and dd.image is not None and dd.image.size[0] > 0:
+                _px = _np2.empty(dd.image.size[0] * dd.image.size[1] * 4, dtype=_np2.float32); dd.image.pixels.foreach_get(_px)
+                if _px.reshape(-1, 4)[:, :3].std(0).max() < 0.02: continue
         if span < 0.06 and m.get('hpr_uvs_from_source'): OK('%s on %s: UVs in a small area (%.3f) but they ARE the UVs of the source model (restore_uvs.py)' % (m.name, o.name, span)); continue
         if span < 0.06: FAIL('%s on %s: %d faces with their UVs collapsed into %.3f of the texture -> the texture shows as one flat colour (restore_uvs.py <source>)' % (m.name, o.name, len(sel), span))
 
@@ -119,7 +124,8 @@ for m in used:
     st = m.get('shader_type') or ''
     add = list(m.get('mEmissiveAdditiveAmount', [0]))[0] if m.get('mEmissiveAdditiveAmount') is not None else 0
     if add > 0: FAIL('%s: mEmissiveAdditiveAmount %.2f makes it glow ALWAYS (lights off too): must be 0' % (m.name, add))
-    if 'ColourOverride' in st: FAIL('%s: ColourOverride shader pulls the palette colour into the texture (green/tinted carbon): use a textured preset' % m.name)
+    if 'ColourOverride' in st and m.get('materialDiffuse') is None:
+        FAIL('%s: ColourOverride shader without materialDiffuse (its override colour) -> takes the palette colour: use apply_preset.py carbon/textured_trim' % m.name)
     lm = m.node_tree.nodes.get('LightmapLightsTextureSampler') if m.node_tree else None
     if lm is not None and lm.image is not None and not m.get('hpr_lamp_channel') and m.get('hpr_preset') not in ('plate', 'plate_stock')             and not H.is_black_texture(lm.image) and 'Paint' not in st:
         FAIL('%s: not a lamp but its lightmap %s is lit -> it glows with the lights (or looks lit when off): black lightmap' % (m.name, lm.image.name))
@@ -144,6 +150,18 @@ for m in plate_mats:
     lm = m.node_tree.nodes.get('LightmapLightsTextureSampler') if m.node_tree else None
     st = H.image_stats(lm.image) if lm is not None and lm.image is not None else None
     (OK if st and st[1] > 0.05 else FAIL)('plate %s: lightmap %s%s' % (m.name, (lm.image.name if lm is not None and lm.image else 'NONE'), '' if st and st[1] > 0.05 else ' -> the plate will NOT light up with the headlights (needs green: make_plate.py)'))
+
+# ---------------------------------------------------------------- interior materials only inside the cabin
+_bb = [o.matrix_world @ Vector(c) for o in H.collection_meshes(H.sub('_Graphics')) for c in o.bound_box]
+if _bb:
+    _lo = [min(p[i] for p in _bb) for i in range(3)]; _hi = [max(p[i] for p in _bb) for i in range(3)]
+    for m in used:
+        if m.get('hpr_preset') != 'interior': continue
+        cs = [o.matrix_world @ p.center for o in H.collection_meshes(H.sub('_Graphics')) for i, s in enumerate(o.material_slots) if s.material == m
+              for p in o.data.polygons if p.material_index == i]
+        if not cs: continue
+        out = sum(1 for c in cs if abs(c.x) > 0.85 * _hi[0] or c.z < _lo[2] + 0.2 * (_hi[2] - _lo[2]) or c.y < _lo[1] + 0.15 * (_hi[1] - _lo[1]) or c.y > _hi[1] - 0.15 * (_hi[1] - _lo[1])) / len(cs)
+        if out > 0.35: FAIL('%s: interior preset but %.0f%% of its faces are on the OUTSIDE of the car -> exterior carbon/plastic: apply_preset.py carbon|textured_trim|trim_1bit %s' % (m.name, out * 100, m.name))
 
 # ---------------------------------------------------------------- no NULL BLACK colour textures (pure 0 = a flat hole in game)
 for m in used:

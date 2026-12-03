@@ -81,7 +81,7 @@ The audit fails cabin glass spread over more than one material.
 
 ## Grilles, carbon, exhaust, housings
 - Grilles and vents: `trim_1bit` (1-bit cut-out keeps the holes) with a normal made from the texture if the source has none.
-- Carbon: `carbon` = plain textured shader on the car's own carbon texture, its tiling baked into the UVs. Never ColourOverride.
+- Carbon: `carbon` = the One:1's exterior carbon (ColourOverride_Livery with its materialDiffuse 0.017, like the Chiron and Huracan) on the car's own carbon texture, tiling baked into the UVs. Exterior plastic = `textured_trim` (Huracan exterior trim). Never `interior` outside the cabin.
 - Exhaust tips: `find_exhaust.py --reference <ref> --assign` (stock exhaust values at the exhaust effects) - never the grille texture.
 - Lamp housings, chrome rings, reflectors, grille cells inside a headlight: `unlit_lamp` (black lightmap, self-illumination 1).
   A lit lamp (G/R/B) is only the light-emitting element; the audit fails non-lamps whose lightmap is lit and any always-on emission.
