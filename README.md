@@ -1,6 +1,6 @@
 # HPR car modding skill for Claude Code and Codex
 
-An agent skill for **Claude Code** and **OpenAI Codex** that teaches the AI how to mod cars into **Need for Speed Hot Pursuit Remastered** with DGIorio's Blender 3.6 add-ons. It packages the working knowledge from a series of finished mods (Chiron Super Sport, Regera, 600LT, Agera R, F1 GTR, TVR Cerbera, 911 GT1 and more): the pipeline, the rules that keep the game from crashing, tuned material values, and the scripts.
+An agent skill for **Claude Code** and **OpenAI Codex** that teaches the AI how to mod cars into **Need for Speed Hot Pursuit Remastered** with DGIorio's Blender 3.6 add-ons. It packages the working knowledge from a series of finished mods, the pipeline, the rules that keep the game from crashing, tuned material values, and the scripts.
 
 > ⚠️ **Disclaimer:** mods built with this skill are **not guaranteed to be perfect**. The AI gets a car most of the way there, but
 > every export still needs **a human to check it in game and fine-tune it** (lights, materials, wheel fit, effects, driver position…).
