@@ -1,6 +1,6 @@
 ---
 name: hpr-car-modding
-description: Need for Speed Hot Pursuit Remastered (NFS HPR) car modding with DGIorio's Blender 3.6 add-ons and Criterion modding helpers - building a source .blend car into an HPR slot end to end (structure, wheelbase, wheels and stock tyres, lights and light channels, glass, badges, mirrors, plate, tuned Huracan Performante / Chiron material presets, skinning, steering and driver, effects, ID pass, export), plus VEH_<slot>_MS/EN/ENCMP.BIN bundle work (stats, gearbox cap, chase camera, paint, sound, moving wings, porting). Use for any NFS HPR / VEH bundle / car-slot modding task.
+description: Need for Speed Hot Pursuit Remastered (NFS HPR) car modding with DGIorio's Blender 3.6 add-ons and Criterion modding helpers - building a source .blend car into an HPR slot end to end (structure, wheelbase, wheels and stock tyres, lights and light channels, glass, badges, mirrors, plate, tuned Huracan Performante / Chiron material presets, skinning, steering and driver, effects, ID pass, export), plus VEH_<slot>_MS/EN/ENCMP.BIN bundle work (stats, gearbox cap, chase camera, paint, sound, moving wings, porting) and converting Burnout Paradise Remastered cars (PCPD police cars, racers, liveries) and Need for Speed Most Wanted 2012 (MW12) cars into HPR slots. Use for any NFS HPR / VEH bundle / car-slot modding task, including Burnout conversions, retries and fixes.
 ---
 
 # NFS Hot Pursuit Remastered car modding
@@ -32,6 +32,9 @@ each FAIL names the script that fixes it. Open a `references/` file only when a 
   Read `HPR_PREFERENCES.md` (car folder or its parent) if present; else use `references/preferences-template.md` and ask.
 
 ## The pipeline (new car, in this order)
+**Source is a Burnout Paradise car?** Stop here and follow `references/burnout-conversion.md`: it has its own pipeline (`scripts/burnout/`),
+checks and siren, plate and driver rules, and replaces the steps and `audit_build.py` gate below.
+**Source is a Most Wanted 2012 bundle (`VEH_<id>_HI.BNDL`)?** Read `references/mw12-conversion.md` first; it makes the source .blend.
 Blender = `& "<blender.exe>" -b <file> --python scripts/blender/<script>.py -- <args>`. Back up before each step that saves.
 1. **Ask** (once, as a short list of questions): slot (car it replaces, `references/slot-ids.md`); performance (stock, or accurate:
    real hp / weight / redline / top speed); colours; stock or own tyres (default stock); lamp colours (tail lamps red - default -
@@ -72,7 +75,10 @@ Blender = `& "<blender.exe>" -b <file> --python scripts/blender/<script>.py -- <
 After any later ID pass by hand: `post_id_fix.py --reference <ref>` before exporting.
 
 ## Rules that break the car if ignored (the audit enforces them)
-- **Blender 3.6 only.** Never open/save a build in a newer Blender: the file gets a newer header and 3.6 says "not a blend file".
+- **Build in Blender 3.6, export in 3.6 or 5.1.** The 5.1 add-on pack (`hpr51` in Blender 5.1's add-ons) imports and exports HPR cars:
+  `& "<5.1 blender.exe>" -b <build.blend> --python scripts/blender/do_export.py -- <car folder>\export` (checked on the Charger EV: the
+  re-imported meshes, normals, UVs and textures match the 3.6 export). It only READS the build. The build/audit scripts are tested in
+  3.6 only (`finish_and_export.py` too). Never save a build in a newer Blender: the file gets a newer header and 3.6 says "not a blend file".
 - **Underside = the floor AND the wheel-well liners**: `underside` (dark, no specular). A white liner shows in game.
 - **Deliberate value changes** (e.g. a lower caliper specular copied from another known-good car) go in `work\overrides.json`
   (`{"<material>": {"<prop>": {"value": [...], "reason": "...", "source": "..."}}}`) - the audit accepts only recorded overrides.
@@ -89,13 +95,15 @@ After any later ID pass by hand: `post_id_fix.py --reference <ref>` before expor
   every one (`references/materials/reference_textures.json`). Each part keeps ITS OWN texture; only values and node names are copied.
 - **Every role = the Huracan Performante material that covers that part on the Huracan** (paint DC_3C, carbon 2E_67, exterior trim
   C1_94, engine bay 3B_72, matte black 57_3B, grille 15_9F, interior DB_B5 (cabin only), underside 8F_19, badge A0_11, mirror 49_7A,
-  cabin glass 36_73, lamp glass C9_71, rim 2D_97). Only tuned lamp/disc/caliper roles still come from the Chiron.
+  cabin glass 36_73 tint + 70_1E reflection, lamp glass C9_71, rim 2D_97). Only tuned lamp/disc/caliper roles still come from the Chiron.
 - **Only reference VALUES and node names, never another car's textures.** Every material comes from `apply_preset.py` (Huracan Performante /
   One:1 / Chiron library) or the stock car. Allowed library maps: generic AO/scratch/crumple/black lightmap/flat normal/disc spec; plate texture on the plate only.
 - **A normal map is never a colour texture.** RGB normal maps don't go in HPR normal slots (X in alpha, Y in green) - leave them empty.
 - **AO slots never black** (`EB_1B_16_5D` / `89_20_8C_6D` are lightmaps: in AO they turn the whole car black). White AO = `13_94_2A_CA`.
 - **Glass = exactly three groups:** (1) ALL cabin glass - windscreen, side, rear and front windows - is ONE material with the
-  windscreen values (the lighter side-window values render opaque); (2) clear lamp glass + engine-bay glass, one material;
+  `windscreen` preset: dark AND low-reflection, `mGlassControls [0.04,0.15,2.5,0.25]` (reflection facing you, reflection cap, falloff,
+  see-through). That is the Huracan Performante's pane tint with the reflection of its dark window glass `70_1E`. Never the pane's own
+  cap of 1.0 (`36_73`): it made every window a mirror. Never see-through 0 (`70_1E` as is): opaque; (2) clear lamp glass + engine-bay glass, one material;
   (3) red tail glass, own material, **never glows** (self-illumination 0). Reflectors are unlit, never part of the tail glass.
 - **Tail/brake lamps must be red themselves**: a white lamp texture behind red glass reads white when off and pink when lit -
   `apply_preset.py` makes a red-tinted copy automatically. Only lamp elements glow; housings, rings, reflectors, indicators don't.
@@ -114,6 +122,21 @@ After any later ID pass by hand: `post_id_fix.py --reference <ref>` before expor
   in game. Black trim = dark grey (`apply_preset.py` lifts it to the black floor, linear 0.018; the audit fails on null black).
 - **Lamp faces that are not a working lamp** (unused bars, inner blanks) go to the unlit housing material, never onto the tail
   material (the red bleeds onto them). Housing/outline around tail lamps stays black.
+- **Gloss black = `gloss_black`, visible clear-coated carbon = `carbon_gloss`.** On the PaintGloss ColourOverride shaders
+  `mEnvSpecularControls[2]` blends the sharp reflection (0) into a fully BLURRED one (1) - read from the game's shader code.
+  `textured_trim` and `carbon` use 1: satin, reads as GREY in game. Never use them for piano-black plastic. `gloss_black` confirmed in game (user, 2026-12-19).
+  `carbon_gloss` = the Chiron/One:1 carbon values (LightMultipliers 1.35, weave sRGB mean 0.08); never the stock Aventador's
+  (LightMultipliers 5, weave 0.16): far too bright in game. New values: in-game check pending.
+- **Lamp normals:** rips can carry sideways normals on LED strips (Charger EV: exactly +-1,0,0 on the lower tail strips): uneven, odd
+  lighting with the lights OFF. Compare corner normals with the face normals on lamp materials; fix = even, rear-facing normals on strip + glass.
+- **One UV per vertex in the export.** Faces that share a vertex but sit whole tiles apart look right in Blender and are SCRAMBLED
+  in the exported bundle (Charger EV carbon). Never wrap UVs face by face; after any tiling/UV step run `unify_uv_tiles.py --save` (the
+  audit fails on clashes). Check tiled carbon/grilles close up on a RE-IMPORT of the exported bundle, not only on the build file.
+- **The user edits too:** before exporting, look for a newer hand-edited bundle/.blend of the car in Downloads (e.g. "<Car> Lightfix"). Build on it
+  (patch only the changed resources: unpack_any -> replace -> pack) and take its effect positions over into the build file.
+- **Body panels are not badges.** Rips put plain panels on the badge material (Charger EV: the whole rear bumper, 1.3 m2): the badge
+  shader is chrome-like, so gloss black came out mirror-shiny. `make_badges.py` splits off any connected piece > 0.05 m2 as
+  `BodyPanel_trim_N` (map it to `gloss_black`); on a finished build run `split_badge_panels.py --save`. The audit fails on any left.
 - **Badges are never deleted.** A badge that is a shaped plate with dark-on-dark lettering (e.g. a side "Z06") stays SOLID:
   `make_badges.py` keeps it (KEEP line) instead of cutting it out to nothing; give it the source normal (the lettering is in it).
 - **Plate** = the WHOLE stock plate (all its faces, stock size), on the body (1-4 mm), lit (green lightmap). **Badges** are cut-outs
@@ -125,6 +148,13 @@ After any later ID pass by hand: `post_id_fix.py --reference <ref>` before expor
 - **Skinned**: every vertex weighted (root bone), steering wheel on the steering bone, bone head at the wheel centre, driver placed.
 - **Hex IDs**: every material/texture/model name must be AA_BB_CC_DD (the exporter stops on anything else).
 - **Change only what the user reported**; never claim it works in game ("not tested in game" until they say so).
+
+## Exported shading, texture and movement checks
+- Both HPR writers index by material and vertex. They can keep only one normal and UV tuple at each such vertex. Split actual mesh edges wherever hard normals or UV seams need distinct values. Preserve smooth curvature across continuous panels. Auto Smooth, custom normals alone and a nonzero UV probe cannot prevent discarded corner data. Run the full audit after edits and after any ID pass.
+- Compare the original and finished model under the same reflective lighting from both sides and above. Inspect doors, pillars, arches, panel returns and the rear deck. When a game bundle is available, check the normals and UVs decoded from its renderables against the intended geometry and texture regions. Preserve unaffected materials. Keep paintable inserts and moving body panels on the body paint shader when they should match.
+- Check the entire visible lamp from outside, including the lens and all layers in front of its emitter. A working channel behind an opaque cover is invisible. Confirm each intended strip on and off. Keep DRL diffusers separate from perimeter gaps and unlit amber reflectors. Apply clear lamp glass to clear reverse covers and B only to the actual reverse emitter. Never remap a cover to an opaque atlas just because a classifier calls it a reflector.
+- Create the required UV layers before copying the vanilla plate. Preserve the reference plate UV3, check that its lettering is readable and check clearance across the whole face. Inspect each wheel with only its highest detail tyre visible. Retain the other LODs for export.
+- For active aero, verify the actual AnimationList travel after packing. A Blender preview does not establish game travel. When re-exporting, reapply any required bundle edit. For Carrera GT, examples/regera_post.py wing uses a stock-only translation track and accepts lift in metres. Never run it twice on an already scaled track. Verify the returned stroke and rig attachments.
 
 ## Token rules
 Never print whole dumps: write files, then search. Blender always headless (`-b`). Long jobs in the background, no polling.
@@ -144,4 +174,8 @@ One script beats several exploratory calls. Findings go in `STATUS.md`.
 | Sound, effects details, moving wings | `references/sound-effects-aero.md` |
 | Finished mods (Chiron, Regera, Huracan) in detail / tuned numbers | `references/samples.md`, `references/case-studies.md` |
 | Slot ID -> car | `references/slot-ids.md` |
+| **Burnout Paradise car -> HPR slot** (batch, sirens, plate, driver, sound, fixes) | `references/burnout-conversion.md`, `scripts/burnout/` |
+| **Most Wanted 2012 car -> HPR slot** (import, MW12 materials/lamps/weights, traps) | `references/mw12-conversion.md`, `scripts/mw12/`, `examples/mw12_gallardo/` |
 | Worked build/release scripts | `examples/` |
+
+- Mirror faces always use their own mirror material. Use unchanged base clear glass values for headlight lenses, dark windscreen glass for cabin windows, and separate non-emissive red glass for taillights. Keep bulbs and light strips separate from lenses.

@@ -183,6 +183,16 @@ for m in used:
     a = _n.empty(im.size[0] * im.size[1] * 4, dtype=_n.float32); im.pixels.foreach_get(a); clear = (a[3::4] < 0.5).mean()
     (FAIL if clear < 0.05 else OK)('%s (%s): %.0f%% of the texture is transparent%s' % (m.name, m.get('hpr_preset'), clear * 100, ' -> renders as a SOLID RECTANGLE: run make_badges.py' if clear < 0.05 else ''))
 
+# ---------------------------------------------------------------- body panels on the chrome-like badge shader (Charger EV rear bumper)
+_panel = [(o.name, m.name, a) for m in used if m.get('hpr_preset') == 'badge' for o in meshes if o not in wheel_meshes for _, a in H.badge_panels(o, m)]
+for _o, _m, _a in _panel: FAIL('%s: %.2f m2 of body panel on the badge material %s -> mirror-shiny instead of gloss black: split_badge_panels.py' % (_o, _a, _m))
+if not _panel: OK('no body panel on a badge material')
+
+# ---------------------------------------------------------------- cabin glass: dark, not a mirror
+for m in used:
+    if m.get('hpr_preset') == 'windscreen' and list(m.get('mGlassControls', [0, 1]))[1] > 0.4:
+        FAIL('%s: cabin glass reflection cap %.2f (> 0.4, the highest on stock windows) -> mirror-like windows: apply_preset.py windscreen %s' % (m.name, m['mGlassControls'][1], m.name))
+
 # ---------------------------------------------------------------- paint shading + vertex colour
 for o in H.collection_meshes(H.sub('_Graphics')):
     paint = {i for i, s in enumerate(o.material_slots) if s.material and 'PaintGloss' in (s.material.get('shader_type') or '')}
@@ -405,6 +415,11 @@ for o in H.collection_meshes(H.veh_collection()):
     if o.data.uv_layers and any(n not in o.data.uv_layers for n in ('UV3Map', 'UV6Map')) and any('Livery' in str(s.material.get('shader_type', '')) or 'Wrap' in str(s.material.get('shader_type', '')) for s in o.material_slots if s.material):
         FAIL('%s: livery/wrap shader but no UV3Map/UV6Map (the livery samples them): fix_uv_layers.py' % o.name)
 
+# ---------------------------------------------------------------- one UV per vertex in the export: clashing faces = scrambled texture in game
+for _me in {o.data for o in meshes}:
+    _c = H.uv_clashes(_me)
+    if _c: FAIL('%s: vertices whose faces disagree on their UVs %s - fine in Blender, scrambled in game (the exporter keeps one UV per vertex): unify_uv_tiles.py' % (_me.name, _c))
+
 # ---------------------------------------------------------------- tyre blur normal must be its own image
 for m in used:
     if 'Tyre' not in str(m.get('shader_type', '')) or not m.node_tree: continue
@@ -436,5 +451,7 @@ for _k, _d, _t in H.shared_id_conflicts():
     (FAIL if _t else WARN)('%s exports as %s (name cut at the dot) but its local mesh/UVs differ -> the game shows the mesh and mapping of %s there%s' % (
         _d.name, _k.name.split('.')[0], _k.name, ': split_shared_ids.py (tyre lettering)' if _t else ' (fine if it looks symmetric; else split_shared_ids.py)'))
 
+from export_corners import check_export_corners
+check_export_corners(H.collection_meshes(H.sub('_Graphics')) + list(wheel_meshes), FAIL, OK)
 print('AUDIT %s: %d fail, %d warn' % ('PASS' if not fails else 'FAIL', len(fails), len(warns)))
 sys.exit(1 if fails else 0)

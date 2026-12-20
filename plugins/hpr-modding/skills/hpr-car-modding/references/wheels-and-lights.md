@@ -66,7 +66,7 @@ blender -b <source.blend> --python classify_lamps.py -- work\lamps.json --render
 Source models often put the windscreen, side windows, rear window and headlight glass on ONE material (the Z06 test did), so an
 agent that keeps materials as they are fuses them. Always run `classify_glass.py --render renders\glass` (look at it), then `--assign`:
 glass is put in exactly three groups, one material each: **all cabin glass** (windscreen + side + rear + front windows, windscreen
-values - never the lighter side-window values, they render opaque in game), **clear lamp glass** (+ engine-bay glass), **red tail glass**.
+values - dark and low-reflection, cap 0.15; never `70_1E` with see-through 0, it renders opaque), **clear lamp glass** (+ engine-bay glass), **red tail glass**.
 The audit fails cabin glass spread over more than one material.
 
 | Role | Rule | Preset |

@@ -19,6 +19,15 @@ RX = re.compile(r'badge|logo|emblem|letter|wordmark|decal|script|crest', re.I)
 used = {s.material for o in (H.collection_meshes(H.veh_collection()) or [o for o in bpy.data.objects if o.type == 'MESH']) for s in o.material_slots if s.material}
 mats = [bpy.data.materials[n] for n in pos] if pos else sorted([m for m in used if RX.search(m.name) and not m.get('hpr_preset')], key=lambda m: m.name)
 tdir = H.texture_dir(flags); done = kept_solid = 0
+# body panels sharing the badge material (Charger EV: the whole rear bumper) must NOT get the chrome-like badge shader
+panels = 0
+for m in mats:
+    if m.get('hpr_preset'): continue   # finished builds: split_badge_panels.py
+    for o in [o for o in bpy.data.objects if o.type == 'MESH']:
+        for faces, area in H.badge_panels(o, m):
+            pn = 'BodyPanel_trim_%d' % panels; c = m.copy(); c.name = pn; o.data.materials.append(c); mi = len(o.data.materials) - 1
+            for f in faces: o.data.polygons[f].material_index = mi
+            panels += 1; print('PANEL %s: %d faces, %.2f m2 on badge material %s are a BODY PANEL -> own material %s: put it in map.json as "gloss_black"' % (o.name, len(faces), area, m.name, pn))
 
 def pixels(im):
     a = np.empty(im.size[0] * im.size[1] * 4, dtype=np.float32); im.pixels.foreach_get(a); return a.reshape(im.size[1], im.size[0], 4)
@@ -91,4 +100,4 @@ for m in mats:
     if mname in bpy.data.materials: bpy.data.materials[mname]['hpr_cutout'] = True
     done += 1
 print('BADGE done: %d' % done)
-if done or kept_solid: H.save(flags)
+if done or kept_solid or panels: H.save(flags)

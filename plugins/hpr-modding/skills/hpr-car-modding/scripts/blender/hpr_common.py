@@ -63,6 +63,7 @@ def texture_dir(flags=None):
 
 def save_png(im, folder):
     path = os.path.join(folder, im.name + '.png')
+    im.pixels[0]     # load the pixels NOW: Blender loads lazily, after the path changes it would read (and save back) an older file of that name
     im.filepath_raw = path; im.file_format = 'PNG'; im.save()
     im.source = 'FILE'; im.filepath = path
     return path
@@ -218,8 +219,9 @@ def hpr_normal_image(folder, src=None, colour=None, strength=2.0):
         nx = -(np.roll(g, -1, 1) - np.roll(g, 1, 1)) * strength; ny = -(np.roll(g, -1, 0) - np.roll(g, 1, 0)) * strength
         l = np.sqrt(nx * nx + ny * ny + 1); nx, ny = nx / l, ny / l
     out = np.zeros_like(a); out[..., 1] = np.clip(ny * 0.5 + 0.5, 0, 1); out[..., 3] = np.clip(nx * 0.5 + 0.5, 0, 1)
-    new = bpy.data.images.new(new_hex_id(), w, h, alpha=True); new.pixels.foreach_set(out.ravel()); new['is_shared_asset'] = False
-    new.colorspace_settings.name = 'Non-Color'; save_png(new, folder)
+    new = bpy.data.images.new(new_hex_id(), w, h, alpha=True); new.colorspace_settings.name = 'Non-Color'   # BEFORE the pixels: changing it later blanks the image
+    new.pixels.foreach_set(out.ravel()); new['is_shared_asset'] = False
+    save_png(new, folder)
     return new
 
 
@@ -280,6 +282,65 @@ def islands(bm, faces):
                     if g in fs and g.index not in seen: seen.add(g.index); st.append(g)
         out.append(isl)
     return out
+
+
+def has_pattern(m):
+    """True if the material's colour texture shows anything (not missing, not one flat colour): only then do its UVs matter in game."""
+    import numpy as np
+    n = m.node_tree.nodes.get('DiffuseTextureSampler') if m and m.node_tree else None; im = n.image if n else None
+    if im is None or not im.size[0]: return False
+    a = np.empty(im.size[0] * im.size[1] * 4, dtype=np.float32); im.pixels.foreach_get(a); return float(a.reshape(-1, 4).std(0).max()) > 1e-3
+
+
+def uv_clashes(me, tol=2e-3):
+    """{material: vertices whose faces (same material) disagree on UVMap}, patterned textures only (paint, glass and flat colours don't care). The exporter keeps one UV per vertex, so each of these is garbled in game."""
+    import numpy as np
+    if 'UVMap' not in me.uv_layers or not len(me.loops): return {}
+    n = len(me.loops); V = np.empty(n, np.int64); me.loops.foreach_get('vertex_index', V)
+    mi = np.empty(len(me.polygons), np.int64); lt = mi.copy(); me.polygons.foreach_get('material_index', mi); me.polygons.foreach_get('loop_total', lt); L = np.repeat(mi, lt)
+    U = np.empty(n * 2, np.float32); me.uv_layers['UVMap'].data.foreach_get('uv', U); U = U.reshape(-1, 2); out = {}
+    for i in np.unique(L):
+        s = L == i; lo = np.full((len(me.vertices), 2), np.inf); hi = -lo; np.minimum.at(lo, V[s], U[s]); np.maximum.at(hi, V[s], U[s])
+        used = np.unique(V[s]); c = int(((hi[used] - lo[used]).max(1) > tol).sum())
+        m = me.materials[i] if i < len(me.materials) else None
+        if c and has_pattern(m): out[m.name] = c
+    return out
+
+
+def relevel_image(im, folder, kind):
+    """A new PNG from the car's own texture. 'gloss': dark plastic -> near black (linear 0.004 like the stock gloss blacks; lighter parts of an
+    atlas are kept). 'carbon': same weave, mean 0.08 / std 0.023 like the Chiron's weave (0.16 was far too bright in game)."""
+    import numpy as np
+    w, h = im.size; a = np.empty(w * h * 4, dtype=np.float32); im.pixels.foreach_get(a); a = a.reshape(h, w, 4).copy(); c = a[..., :3]; lum = c.mean(-1, keepdims=True)
+    if kind == 'gloss':
+        k = np.clip((lum - 0.2) / 0.1, 0, 1); a[..., :3] = 0.0588 * (1 - k) + c * k
+    else:
+        a[..., :3] = np.clip(0.08 + (c - c.mean()) * min(4.0, 0.023 / max(1e-4, float(lum.std()))), 0.02, 0.2)
+    a[..., 3] = 1
+    o = bpy.data.images.new(new_hex_id(), w, h, alpha=True); o.pixels.foreach_set(a.ravel()); o['is_shared_asset'] = False
+    save_png(o, folder); return o
+
+
+PANEL_AREA = 0.05   # m2: a connected piece bigger than this on a badge material is a body panel, not a badge
+
+
+def badge_panels(o, mat, min_area=PANEL_AREA):
+    """[(face indices, area m2)] of connected pieces (joined by vertex position) of mat on o that are too big to be a badge."""
+    me = o.data; sl = [i for i, m in enumerate(me.materials) if m == mat]
+    fs = [p for p in me.polygons if p.material_index in sl]
+    if not fs or sum(p.area for p in fs) < min_area: return []
+    par = {}
+    def find(x):
+        while par[x] != x: par[x] = par[par[x]]; x = par[x]
+        return x
+    key = lambda v: tuple(round(c, 4) for c in me.vertices[v].co)
+    for p in fs:
+        ks = [key(v) for v in p.vertices]
+        for k in ks: par.setdefault(k, k)
+        for k in ks[1:]: par[find(k)] = find(ks[0])
+    g = {}
+    for p in fs: g.setdefault(find(key(p.vertices[0])), []).append(p)
+    return [([p.index for p in r], sum(p.area for p in r)) for r in g.values() if sum(p.area for p in r) > min_area]
 
 
 # ---------------------------------------------------------------- texture safety rules

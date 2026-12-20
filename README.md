@@ -19,6 +19,9 @@ An agent skill for **Claude Code** and **OpenAI Codex** that teaches the AI how 
   **tells the glass apart** (windscreen, side and rear windows, headlight and engine-bay glass, red tail glass, reflectors).
 - **Tuned materials**: the real Huracán Performante and Chiron Super Sport materials (values and node names, never their textures) per part, on the car's own textures.
 - **Stock plate** of the vanilla car, snapped to the body and lit with the headlights; **badges** as proper cut-outs.
+- **Burnout Paradise conversion** (new in 1.3.0): turns Burnout Paradise Remastered police cars and racers into HPR slots, with their
+  liveries, wheels and engine sound. Original sirens are preserved, and every car gets plate-lighting and driver-position checks.
+- **Most Wanted 2012 conversion** (early): import scripts and a worked Gallardo example; not exported or tested in game yet.
 - **Driver and steering**: steering wheel skinned to the steering bone, driver placed from the stock driver.
 - **Effects on request**: hide headlight/taillight glows, delete, or duplicate (e.g. nitro boost).
 - **Bundle tools**: unpack/pack, compare, engine stats and torque scaling, gearbox top-speed cap, chase-camera swap, paint and palette editing, sound ports, slot porting, release checks.
@@ -52,6 +55,7 @@ Short version (Windows, works for Claude Code and Codex):
 - **DGIorio's NFS Hot Pursuit Remastered add-ons**: importer, exporter, bundle packer/unpacker, plus the game library they ship with.
 - **DGIorio's Criterion modding helpers** (`criterion_modding_helpers.py`): used to build the skeleton/effects/driver and to run the ID pass.
 - **Python 3** (with `numpy`) for the bundle scripts.
+- For Burnout conversions: DGIorio's Burnout Paradise importer with its library, and your own copy of Burnout Paradise Remastered.
 - Your own copy of the game. Stock `VEH_*.BIN` files come from your game's `VEHICLES` folder.
 
 The scripts find the add-ons in Blender 3.6's default add-ons folder. Set `HPR_ADDONS_DIR` if yours is elsewhere. To check everything is in place, ask your AI: *"Run the HPR setup check. My Blender is at C:\path\to\blender.exe"*.
@@ -62,5 +66,11 @@ Copy `references/preferences-template.md` to `HPR_PREFERENCES.md` in the folder 
 ## Not included
 No game files, no stock or modded bundles, and no add-ons: point the tools at your own copies.
 
+## Credits
+- **Roudler**: project, mods and in-game testing.
+- **OpenAI Codex**: Burnout conversion rules (sirens, plate lighting, driver position) and the export normal/UV checks.
+- **Claude Code** (Anthropic): skill, build pipeline and scripts.
+- **DGIorio**: the Blender add-ons and Criterion modding helpers this skill relies on (not included).
+
 ## License
-MIT for the scripts and docs in this repository. Need for Speed and Hot Pursuit are trademarks of Electronic Arts; this project is unofficial and not affiliated with EA or with DGIorio.
+MIT for the scripts and docs in this repository. Need for Speed, Hot Pursuit and Burnout are trademarks of Electronic Arts; this project is unofficial and not affiliated with EA or with DGIorio.

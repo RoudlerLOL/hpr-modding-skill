@@ -1,0 +1,4 @@
+{"Paint":"paint","BlackTrim":"matte_black_trim","Interior":"interior","SteeringWheel":"interior","Carbon":"carbon_gloss","Underside":"underside","EngineBay":"engine_bay","Engine":"engine_bay",
+"Badges":"trim_1bit","Stripe":"trim_1bit","Grille":"trim_1bit","MirrorGlass":"mirror","CabinGlass":"windscreen","HeadlightGlass":"headlight_glass","RedTailGlass":"red_tail_glass",
+"HeadLamps":"lit_lamp:G","TailLamps":"taillight_red:RG","ThirdBrake":"taillight_red:R","Reverse":"lit_lamp_reverse:B","Projector":"unlit_lamp","LampHousing":"unlit_lamp","Reflector":"unlit_lamp",
+"Rim":"rim","WheelLogo":"wheel_decal","BrakeDisc":"brake_disc","Caliper":"caliper"}

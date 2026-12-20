@@ -212,7 +212,7 @@ REAR_CH = {'LightmappedLightsRedChannelColour': [1.0, 0.021, 0.003, 1.0], 'Light
 STAT = collections.Counter()
 def choose(o, mn, fi):
     STAT[mn] += 1; role = FACE_ROLE.get((o.name, fi))
-    WS = lambda: hpr_mat('Windscreen', 'WINDSCREEN', props={'mGlassControls': [0.05, 1.0, 3.0, 0.25]})
+    WS = lambda: hpr_mat('Windscreen', 'WINDSCREEN', props={'mGlassControls': [0.04, 0.15, 2.5, 0.25]})
     WIN = lambda: hpr_mat('Windows', 'GLASS_WINDOWS', props={'mGlassControls': [0.05, 0.5, 15.0, 0.55]})
     HG = lambda: hpr_mat('HeadlightGlass', 'GLASS_LAMP_CLEAR')
     if mn == 'window.001': return WS() if role == 'ws' else HG()

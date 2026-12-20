@@ -10,6 +10,7 @@ Setup check: `python -I scripts/check_setup.py`.
 |---|---|
 | `scripts/blender/align_to_wheelbase.py -- --reference <ref> [--align rear\|front] [--out work\wheels_pos.json] --save` | Moves the model so one axle sits ON the stock axle (wheelbase kept); writes the wheel-empty positions |
 | `scripts/blender/create_structure.py -- --slot <slot> --reference <ref> --save` | VEH_<slot>_MS + Graphics/Wheels empties (stock values) + Skeleton/ControlMesh/Effects/Driver via the Criterion helpers |
+| `scripts/blender/split_badge_panels.py -- [--into <trim material>] [--min-area 0.05] --save` | Body panels wrongly on the badge material (mirror-shiny bumper) -> the car's gloss black trim; badges untouched |
 | `scripts/blender/classify_glass.py -- [--render <prefix>] [--assign] --save` | Every glass panel -> windscreen / side / rear window / headlight / engine-bay / red tail / reflector; --assign gives each its own material |
 | `scripts/blender/make_badges.py -- [<materials>] --save` | Badges, lettering, decals as transparent cut-outs (never squares) + the right shader |
 | `scripts/blender/apply_preset.py -- suggest` / `map <map.json>` / `<role> <mat>...` | Real Huracan/Chiron materials (values + node names) on the car's own textures; lamp lightmaps; white AO; hex names |
@@ -27,6 +28,7 @@ Setup check: `python -I scripts/check_setup.py`.
 | `scripts/bundle/performance.py show <MS.BIN>` / `set <MS.BIN> <out> [--power-to-weight N S\|--torque-scale x] [--redline] [--top] [--handling-from]` | Acceleration, redline, top speed (engine + aero + gearbox cap), handling copy |
 | `scripts/blender/tidy_materials.py -- --save` | Drops unused slots, merges identical materials (material count) |
 | `scripts/blender/fix_uv_layers.py -- --save` | Exactly UVMap/UV2Map/UV3Map/UV6Map (removed by name); UV3/UV6 = UVMap. Other names zero the UVs in game |
+| `unify_uv_tiles.py` | moves faces by whole tiles so shared vertices agree (the exporter keeps one UV per vertex; else tiled carbon is scrambled in game). `-- --save` |
 | `scripts/blender/fix_wheel_winding.py -- --save` | Right wheel meshes wound like their left twins (else tyres show their inside) |
 | `scripts/blender/split_shared_ids.py -- [--all] --save` | Own ID for a `.001` twin whose local mesh/UVs differ (tyres; `--all` also rims/discs) - the exporter otherwise writes only the base mesh |
 | `scripts/blender/check_export.py` | Exporter probe: the UV channels the real exporter writes per textured material (run by finish_and_export) |
@@ -81,3 +83,8 @@ Setup check: `python -I scripts/check_setup.py`.
 | `examples/release_chiron.ps1` + `chiron_post.py` | Release template with the Veyron wing rig (`wing2`, `cgtlogic`), Apollo handling, palette |
 | `examples/release_gt1.ps1` + `gt1_post.py` | Release template (accurate stats only, livery car) |
 | `examples/regera_post.py` | CGT wing rig, `gear1` one-gear box, `palette9` (more colours than the slot has) |
+| `scripts/burnout/batch_cars.py <out_root> <stock folder> <slot>:<car>[:racer] ...` | Whole Burnout Paradise -> HPR conversion; the other scripts in that folder are its steps and fixes (`references/burnout-conversion.md`) |
+| `scripts/blender/export_corners.py` | Used by audit_build.py: finds normals and UVs the exporter would drop at shared vertices |
+| `scripts/mw12/extract_library.py <zip> <out> <regex>` | Take only the needed files out of the MW12 library zip |
+| `scripts/mw12/import_mw12.py <BNDL> <out.blend> <add-on zip> <library>` | Import an MW12 car without installing the add-on (`references/mw12-conversion.md`) |
+| `examples/mw12_gallardo/` | MW12 Gallardo -> 383249: source prep, build, plate levelling, tyre IDs, whole pipeline |

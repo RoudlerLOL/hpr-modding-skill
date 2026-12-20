@@ -52,6 +52,7 @@ for pl, es in sorted(corners.items()):
             o = r.copy(); o.data = r.data.copy(); wc.objects.link(o)
             ml = r.matrix_local.copy(); o.parent = tyre_e; o.matrix_parent_inverse = Matrix.Identity(4); o.matrix_basis = ml
             tyres.append(o)
+        bpy.context.view_layer.update()   # the copies still have the stock car's world position until now
         print('FIX %s: copied %d stock tyre meshes (LODs) into %s' % (pl, len(tyres), tyre_e.name))
     rims = [c for e in es if e is not tyre_e and e.get('spinnable', True) for c in e.children if c.type == 'MESH' and not is_tyre(c)]
     if not rims: print('ERR %s: no rim mesh found' % pl); bad += 1; continue

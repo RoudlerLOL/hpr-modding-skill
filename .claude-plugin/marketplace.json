@@ -5,7 +5,7 @@
     {
       "name": "hpr-modding",
       "source": "./plugins/hpr-modding",
-      "description": "Need for Speed Hot Pursuit Remastered car modding skill: Blender 3.6 build pipeline, wheel and light identification, tuned materials, bundle tools."
+      "description": "Need for Speed Hot Pursuit Remastered car modding skill: Blender 3.6 build pipeline, wheel and light identification, tuned materials, bundle tools, Burnout Paradise conversion."
     }
   ]
 }

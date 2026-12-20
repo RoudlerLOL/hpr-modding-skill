@@ -59,6 +59,7 @@ The skill teaches the AI how to mod. To build mods, your PC also needs:
    Also **DGIorio's Criterion modding helpers** (`criterion_modding_helpers.py`), installed the same way.
 3. **Python 3** from **python.org**. During install, **tick "Add python.exe to PATH"** at the bottom of the first screen.
 4. **NFS Hot Pursuit Remastered** itself (your own copy).
+5. Only for **Burnout conversions**: DGIorio's Burnout Paradise importer (with its library) in Blender 3.6, and your own copy of **Burnout Paradise Remastered**.
 
 Then just ask your AI:
 

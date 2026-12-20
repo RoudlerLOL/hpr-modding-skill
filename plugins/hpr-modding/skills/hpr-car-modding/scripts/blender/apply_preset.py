@@ -79,6 +79,8 @@ def apply(target_name, role, channel=None, tint=None):
         if now and abs(H.luminance(now[:3]) - H.luminance(was)) > 0.35 and role not in ('taillight_red', 'badge', 'wheel_decal'):
             print('GUARD %s: colour would jump %s -> %s (e.g. black trim turning white): kept the current colour' % (target_name, tuple(round(x, 2) for x in was), tuple(round(x, 2) for x in now[:3])))
             d.image = H.solid_image((*was, 1), tdir)
+    if role in ('gloss_black', 'carbon_gloss') and d is not None and d.image is not None:
+        d.image = H.relevel_image(d.image, tdir, 'gloss' if role == 'gloss_black' else 'carbon'); print('NOTE %s: own texture relevelled for %s -> %s' % (target_name, role, d.image.name))
     for slot in H.AO_SLOTS:   # AO must never be black (a black AO renders the whole part black in game)
         ao = nodes.get(slot)
         if ao is not None and (ao.image is None or H.is_black_texture(ao.image)):

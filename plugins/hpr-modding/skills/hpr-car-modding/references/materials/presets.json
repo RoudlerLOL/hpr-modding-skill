@@ -47,7 +47,15 @@
  "windscreen": {
   "source": "huracan_performante",
   "material": "36_73_19_B3",
-  "notes": "ALL cabin glass (windscreen, side, rear, front windows) = ONE material: the Huracan's windscreen."
+  "set": {
+   "mGlassControls": [
+    0.04,
+    0.15,
+    2.5,
+    0.25
+   ]
+  },
+  "notes": "ALL cabin glass (windscreen, side, rear, front windows) = ONE material: the Huracan Performante's pane tint and see-through (36_73: colour + 0.25) with the reflection of its dark window glass (70_1E: 0.04, 0.15, 2.5). The pane's own cap of 1.0 made every window a mirror (stock cars: 0.1-0.4)."
  },
  "side_windows": {
   "source": "huracan_performante",
@@ -189,5 +197,127 @@
    "LightmapLightsTextureSampler": "EB_1B_16_5D"
   },
   "notes": "Full-body livery atlas (numbers, sponsors, colour blocks baked in): the Huracan's Livery_Wrap values + the wrap sampler states of the TVR Cerbera Speed 12's working livery 92_1C_56_B8 + black lightmap. The car's own atlas; UV3Map/UV6Map = UVMap (fix_uv_layers.py). Proven on the Ford GT GTE No. 68."
+ },
+ "gloss_black": {
+  "source": "huracan_performante",
+  "material": "C1_94_F0_EF",
+  "set": {
+   "mScratchSpecularControls": [
+    0.25,
+    0.25,
+    50.0,
+    0.2
+   ],
+   "mEnvSpecularControls": [
+    0.2,
+    0.2,
+    0.0,
+    0.0
+   ],
+   "pearlescentColour": [
+    0.01161,
+    0.01161,
+    0.01161,
+    1.0
+   ],
+   "mDiffuseFresnel": [
+    1.0,
+    0.5,
+    1.0,
+    0.0
+   ],
+   "mPearlescentPower": [
+    3.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "LightMultipliers": [
+    1.0,
+    1.0,
+    1.0,
+    0.0
+   ],
+   "mReflectionControls": [
+    0.02,
+    1.2,
+    9.0,
+    0.0
+   ],
+   "mSpecularControls": [
+    2.5,
+    0.6,
+    75.0,
+    0.99
+   ],
+   "materialDiffuse": [
+    0.007,
+    0.007,
+    0.007,
+    1.0
+   ]
+  },
+  "notes": "GLOSS (piano) black plastic: spoiler, bumper, skirts, window frames. Values of the Aventador SV mod's gloss black 17_58_43_8B. mEnvSpecularControls[2] = 0 = SHARP reflection; textured_trim has 1 = fully blurred, which looks like grey satin in game. apply_preset.py darkens the car's own texture to near black."
+ },
+ "carbon_gloss": {
+  "source": "huracan_performante",
+  "material": "2E_67_C6_16",
+  "set": {
+   "mScratchSpecularControls": [
+    0.4,
+    0.15,
+    50.0,
+    0.0
+   ],
+   "mEnvSpecularControls": [
+    0.0,
+    0.2,
+    1.0,
+    0.0
+   ],
+   "pearlescentColour": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "mDiffuseFresnel": [
+    2.0,
+    0.65,
+    1.15,
+    0.0
+   ],
+   "mPearlescentPower": [
+    5.55367,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "LightMultipliers": [
+    1.35,
+    1.35,
+    1.0,
+    0.0
+   ],
+   "mReflectionControls": [
+    0.04,
+    0.8,
+    17.0,
+    0.0
+   ],
+   "mSpecularControls": [
+    0.1,
+    0.1,
+    170.0,
+    0.95076
+   ],
+   "materialDiffuse": [
+    0.01681,
+    0.01681,
+    0.01681,
+    1.0
+   ]
+  },
+  "notes": "Exterior carbon with a visible weave: the Chiron's D4_6F_87_71 = the One:1's 6D_04_5A_84 (identical values), LightMultipliers 1.35. NOT the stock Aventador's values (LightMultipliers 5 with a 0.16 texture: far too bright in game, user 2026-12-19). apply_preset.py brings the car's own weave to the Chiron weave's brightness (sRGB mean 0.08, std 0.023)."
  }
 }

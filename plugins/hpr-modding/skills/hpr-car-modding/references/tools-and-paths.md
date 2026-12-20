@@ -3,7 +3,7 @@
 ## Requirements
 | What | Notes |
 |---|---|
-| **Blender 3.6** | The HPR add-ons target 3.6. Newer Blender versions are not supported. Ask the user for the path to `blender.exe` and note it in the car's `STATUS.md`. |
+| **Blender 3.6** (build, audit) + optional **5.1** (import/export) | The original add-ons and this skill's build scripts target 3.6. Blender 5.1 can import and export with the `hpr51` add-on pack (it still uses the game library in the 3.6 add-ons folder); don't save a build in 5.1. Ask the user for the path to `blender.exe` and note it in the car's `STATUS.md`. |
 | **DGIorio's HPR add-ons** | `import_nfshpr_models.py` (importer), `export_hpr_models.py` (exporter, `bpy.ops.export_nfshpr.data`), `bundle_packer_unpacker.py` (bundles). They are installed in Blender's add-ons folder. Not included here. |
 | **DGIorio's Criterion modding helpers** | `criterion_modding_helpers.py` (v3.2+): builds Skeleton/ControlMesh/Effects/Driver from the game library and runs the ID pass (`create_structure.py`, `finish_and_export.py`). Not included here. |
 | **Game library** | Shipped with the add-ons: `<addons>\NeedForSpeedHotPursuit\NFSHPR_Library_PC\` (shared textures in `Texture\`, shaders in `SHADERS\Shader\<id>_<n>.dat`). |
